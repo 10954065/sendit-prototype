@@ -15,7 +15,7 @@ import { api } from "@/lib/api-client";
 import { LIMITS } from "@/lib/constants";
 import { canvasToBlob, renderPromptCard } from "@/lib/story-card/render";
 import type { StoryThemeId } from "@/lib/story-card/themes";
-import { displayHost, publicAppUrl } from "@/lib/utils";
+import { publicAppUrl } from "@/lib/utils";
 
 const QUICK_POSTS = [
   "whats up guys 👋",
@@ -60,7 +60,6 @@ export function PostStudio({ username }: { username: string }) {
   const showError = useCallback((message: string) => toast.show(message, { tone: "error" }), [toast]);
   const { photo, isPreparing, pick: pickPhoto, clear: clearPhoto } = usePostPhoto(showError);
   const label = `@${username} asks`;
-  const previewLink = `${displayHost()}/p/•••••••`;
 
   function pick(value: string) {
     setText(value.slice(0, LIMITS.promptMax));
@@ -84,7 +83,7 @@ export function PostStudio({ username }: { username: string }) {
       toast.show("Your photo didn't save to the link page, but it's on your story image.", { tone: "error" });
     }
     try {
-      const canvas = await renderPromptCard({ text: post.text, themeId: theme, link: `${displayHost()}/p/${post.code}`, label, photo: photo?.card ?? null });
+      const canvas = await renderPromptCard({ text: post.text, themeId: theme, label, photo: photo?.card ?? null });
       setBlob(await canvasToBlob(canvas));
       setShareOpen(true);
     } catch (e) {
@@ -145,7 +144,7 @@ export function PostStudio({ username }: { username: string }) {
               <p className="mb-2 text-sm font-bold">{photo ? "Pick a style. Your photo takes its look." : "Pick a style"}</p>
               <ThemePicker value={theme} onChange={(t) => { setTheme(t); setCreated(null); }} photoUrl={photo?.previewUrl ?? null} />
             </div>
-            <PromptCanvas input={{ text: text.trim(), themeId: theme, link: created ? `${displayHost()}/p/${created.code}` : previewLink, label, photo: photo?.card ?? null }} />
+            <PromptCanvas input={{ text: text.trim(), themeId: theme, label, photo: photo?.card ?? null }} />
           </div>
         ) : null}
 

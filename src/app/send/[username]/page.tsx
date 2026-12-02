@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { APP_NAME } from "@/lib/constants";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,7 +29,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (post && post.userId === p.userId) {
     const description = `Reply anonymously to @${p.username} on Lowkie. They will never know it was you.`;
     const image = { url: `/api/og/prompt/${post.code}`, width: 1200, height: 630 };
-    return { title: post.text, description, robots: { index: false }, openGraph: { title: post.text, description, images: [image] }, twitter: { card: "summary_large_image", title: post.text, description, images: [image.url] } };
+    return { title: post.text, description, robots: { index: false }, openGraph: { siteName: APP_NAME, type: "website", title: post.text, description, images: [image] }, twitter: { card: "summary_large_image", title: post.text, description, images: [image.url] } };
   }
   const title = `Send @${p.username} an anonymous message`;
   return {
@@ -36,7 +37,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     robots: { index: false, follow: true },
     title,
     description: `${p.prompt} · ${p.displayName} is on Lowkie. They'll never know it was you.`,
-    openGraph: { title, description: p.prompt, images: [{ url: `/u/${p.username}/opengraph-image`, width: 1200, height: 630 }] },
+    openGraph: { siteName: APP_NAME, type: "website", title, description: p.prompt, images: [{ url: `/u/${p.username}/opengraph-image`, width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image", title, description: p.prompt },
   };
 }

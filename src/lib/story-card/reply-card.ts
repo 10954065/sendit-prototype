@@ -8,6 +8,7 @@ import {
   paintBackground,
   paintDecorations,
   paintLines,
+  paintLinkChip,
   paintWatermark,
   resolveFonts,
   roundRect,
@@ -23,10 +24,8 @@ export interface ReplyCardInput {
   /** Small label on the sticker, e.g. "Anonymous reply". */
   label: string;
   themeId: string;
-  /** "With my link" adds a link strip; "reply only" keeps the image clean (link goes in the sticker). */
+  /** "With my link" adds the "🔗 Lowkie ›" pill under the sticker; "reply only" keeps the image clean. */
   withLink: boolean;
-  /** e.g. "lowkie.app/p/abc1234" */
-  link: string;
   /** Sticker position, 0 = top, 1 = bottom. */
   position: number;
   /** Optional camera or gallery photo used full-bleed, untouched, behind the sticker. */
@@ -116,20 +115,7 @@ export async function renderReplyCard(input: ReplyCardInput, canvas?: HTMLCanvas
   ctx.font = `800 ${layout.reply.fontSize}px ${fonts.display}`;
   paintLines(ctx, layout.reply.lines, c.x + c.padding, c.replyY, layout.reply.lineHeightPx, "left");
 
-  if (layout.cta) {
-    const cta = layout.cta;
-    ctx.fillStyle = theme.cta.fill;
-    roundRect(ctx, cta.x, cta.y, cta.width, cta.height, 999);
-    ctx.fill();
-    ctx.fillStyle = theme.cta.text;
-    ctx.font = `800 46px ${fonts.display}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText(input.prompt ? "Answer it too, anonymously 👀" : "Send me an anonymous message 👀", CARD_WIDTH / 2, cta.titleY, cta.width - 80);
-    ctx.fillStyle = theme.cta.subtext;
-    ctx.font = `700 38px ${fonts.body}`;
-    ctx.fillText(input.link, CARD_WIDTH / 2, cta.linkY, cta.width - 80);
-  }
+  if (layout.cta) paintLinkChip(ctx, fonts, layout.cta);
 
   paintWatermark(ctx, theme, layout.watermarkY, input.photo ? "#FFFFFF" : theme.brand.text);
   return el;

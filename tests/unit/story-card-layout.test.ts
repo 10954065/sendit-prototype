@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePhotoPromptLayout, computeReplyLayout, computePromptLayout, coverCrop, fitText, MIN_PHOTO_HEIGHT, WATERMARK_HEIGHT, SAFE_BOTTOM, SAFE_TOP, SIDE_MARGIN, wrapText, type Measure } from "@/lib/story-card/layout";
+import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, LINK_CHIP_GAP, LINK_CHIP_HEIGHT, computePhotoPromptLayout, computeReplyLayout, computePromptLayout, coverCrop, fitText, MIN_PHOTO_HEIGHT, WATERMARK_HEIGHT, SAFE_BOTTOM, SAFE_TOP, SIDE_MARGIN, wrapText, type Measure } from "@/lib/story-card/layout";
 import { getStoryTheme, STORY_THEME_IDS } from "@/lib/story-card/themes";
 
 // Deterministic fake: every character is 0.55em wide.
@@ -169,5 +169,34 @@ describe("reply cards (share a reply without answering)", () => {
     expect(bottom.card.y).toBeGreaterThan(top.card.y + 300);
     const clamped = computeReplyLayout({ ...cases[0]!, withLink: false, position: 7 }, measure);
     expect(clamped.card.y).toBe(bottom.card.y);
+  });
+});
+
+describe("link pill (instead of a printed URL)", () => {
+  const stripTop = SAFE_BOTTOM - WATERMARK_HEIGHT;
+  const texts = ["hi", "confession time 🤫 tell me your deepest secret", "w ".repeat(60)];
+
+  it.each(texts)("sits right under the post card and above the logo (%#)", (text) => {
+    for (const l of [computePromptLayout(text, measure), computePhotoPromptLayout(text, measure)]) {
+      const cardBottom = l.card.y + l.card.height;
+      expect(l.cta.y - cardBottom).toBe(LINK_CHIP_GAP);
+      expect(l.cta.height).toBe(LINK_CHIP_HEIGHT);
+      expect(l.cta.y + l.cta.height).toBeLessThanOrEqual(stripTop);
+    }
+  });
+
+  it.each([["q", "a"], ["q ".repeat(400), "a ".repeat(500)]])("follows the answer on answer cards (%#)", (question, answer) => {
+    const l = computeCardLayout({ question, answer, showCta: true, answerWeight: 800 }, measure);
+    expect(l.cta!.y - (l.answer.y + l.answer.height)).toBe(LINK_CHIP_GAP);
+    expect(l.cta!.y + l.cta!.height).toBeLessThanOrEqual(stripTop);
+  });
+
+  it("moves with the dragged reply sticker", () => {
+    const input = { prompt: "rate me", reply: "a solid 9 🔥", withLink: true };
+    for (const position of [0, 0.5, 1]) {
+      const l = computeReplyLayout({ ...input, position }, measure);
+      expect(l.cta!.y - (l.card.y + l.card.height)).toBe(LINK_CHIP_GAP);
+      expect(l.cta!.y + l.cta!.height).toBeLessThanOrEqual(stripTop);
+    }
   });
 });

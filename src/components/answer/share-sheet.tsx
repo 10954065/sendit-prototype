@@ -37,7 +37,8 @@ const GUIDES: Record<Exclude<Guide, null>, { name: string; channel: ShareChannel
       "We saved the image to your device and copied your link.",
       "Open Instagram and tap + → Story.",
       "Pick the Lowkie image from your gallery.",
-      "Tap the sticker icon → Link, paste your link, then share.",
+      "Tap the sticker icon → Link and paste your link.",
+      "Tap “Customize sticker text”, type Lowkie, and drop it on the 🔗 pill. Share.",
     ],
   },
   snapchat: {
@@ -46,8 +47,8 @@ const GUIDES: Record<Exclude<Guide, null>, { name: string; channel: ShareChannel
     steps: [
       "We saved the image to your device and copied your link.",
       "Open Snapchat → Memories → Camera Roll and pick the image.",
-      "Tap the 📎 paperclip, paste your link.",
-      "Send to your Story.",
+      "Tap the 📎 paperclip and paste your link. It shows as “Lowkie ›”.",
+      "Drop it on the 🔗 pill and send to your Story.",
     ],
   },
   tiktok: {
@@ -118,7 +119,7 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, c
       const r = await shareImageToApp(file, stickerLink);
       if (r === "shared") {
         track(GUIDES[app].channel);
-        toast.show(`Link copied 📋 In ${name}, add it with the link sticker`, { tone: "success", durationMs: 7000 });
+        toast.show(`Link copied 📋 In ${name}, add it as a link sticker on the 🔗 pill`, { tone: "success", durationMs: 7000 });
         return;
       }
       if (r === "cancelled") return;

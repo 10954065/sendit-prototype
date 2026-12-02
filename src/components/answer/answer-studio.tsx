@@ -12,7 +12,7 @@ import { AI_REPLY_STYLES, LIMITS, type AiReplyStyle } from "@/lib/constants";
 import { haptic } from "@/lib/share";
 import { canvasToBlob, renderStoryCard } from "@/lib/story-card/render";
 import { STORY_THEME_IDS, type StoryThemeId } from "@/lib/story-card/themes";
-import { cn, displayHost, publicAppUrl } from "@/lib/utils";
+import { cn, publicAppUrl } from "@/lib/utils";
 import { ShareSheet } from "./share-sheet";
 import { ThemePicker } from "./theme-picker";
 import { StoryCanvas } from "./story-canvas";
@@ -42,8 +42,6 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
   const [blob, setBlob] = useState<Blob | null>(null);
   const [answerId, setAnswerId] = useState<string | null>(existing?.id ?? null);
 
-  const ctaLink = `${displayHost()}/send/${username}`;
-
   async function suggest() {
     setAiLoading(true);
     setAiError(null);
@@ -70,7 +68,7 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
     }
     setAnswerId(res.data.id);
     try {
-      const canvas = await renderStoryCard({ question, answer: text, themeId: theme, showCta, ctaLink });
+      const canvas = await renderStoryCard({ question, answer: text, themeId: theme, showCta });
       setBlob(await canvasToBlob(canvas));
       setShareOpen(true);
     } catch (e) {
@@ -132,10 +130,10 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
         <ThemePicker value={theme} onChange={setTheme} />
       </div>
 
-      <StoryCanvas input={{ question, answer: body.trim() || "Your answer goes here…", themeId: theme, showCta, ctaLink }} />
+      <StoryCanvas input={{ question, answer: body.trim() || "Your answer goes here…", themeId: theme, showCta }} />
 
       <div className="rounded-[1.5rem] border-2 border-line bg-surface px-4 py-2">
-        <Switch checked={showCta} onChange={setShowCta} label="Add “Send me an anonymous message”" description={`Shows ${ctaLink} on the card`} />
+        <Switch checked={showCta} onChange={setShowCta} label="Add my link pill" description="A small “Lowkie” link pill under your answer, ready for your link sticker" />
         <div className="border-t-2 border-line py-3">
           <p className="mb-2 font-semibold">Who can see this answer?</p>
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Visibility">

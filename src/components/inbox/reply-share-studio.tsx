@@ -90,14 +90,12 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Pro
   const showError = useCallback((message: string) => toast.show(message, { tone: "error" }), [toast]);
   const { photo, isPreparing, pick, clear } = usePostPhoto(showError, BACKGROUND_EDGE);
 
-  const displayLink = link.replace(/^https?:\/\//, "");
   const input: ReplyCardInput = {
     reply,
     prompt,
     label: prompt ? "Anonymous reply" : "Anonymous message",
     themeId: theme,
     withLink: mode === "link",
-    link: displayLink,
     position,
     photo: photo?.card ?? null,
   };
@@ -163,8 +161,8 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Pro
       </div>
       <p className="mt-2 px-1 text-xs text-muted">
         {mode === "link"
-          ? "Your link is on the image so people can answer too."
-          : "Just the reply, like a Spotify or Twitter share. Your link gets copied so you can add it as a link sticker."}
+          ? "A 🔗 Lowkie pill sits under the reply, like a Spotify share. Your link gets copied to add on it, so people can answer too."
+          : "Just the reply, nothing under it. Your link still gets copied if you want a link sticker."}
       </p>
 
       <div className="mt-4">
@@ -208,7 +206,7 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Pro
         filename={`lowkie-reply-${messageId.slice(0, 8)}.png`}
         target={target}
         title="Share this reply"
-        description={mode === "link" ? "Post the image. Your link is on it." : "Post the image, then add your copied link as a link sticker."}
+        description={mode === "link" ? "Post the image, then add your copied link as a link sticker on the 🔗 pill." : "Post the image as it is. Your link is copied if you want to add it."}
         link={link}
         stickerLink={link}
         caption={caption}

@@ -10,6 +10,7 @@ import {
   computePromptLayout,
   coverCrop,
   type Measure,
+  type Rect,
   type PhotoPromptCardLayout,
   type PromptCardLayout,
 } from "./layout";
@@ -19,9 +20,8 @@ export interface StoryCardInput {
   question: string;
   answer: string;
   themeId: string;
+  /** Adds the "🔗 Lowkie ›" link pill under the answer. */
   showCta: boolean;
-  /** e.g. "lowkie.app/send/ama" */
-  ctaLink: string;
 }
 
 export interface Fonts {
@@ -255,6 +255,60 @@ export function paintWatermark(ctx: CanvasRenderingContext2D, theme: StoryTheme,
   ctx.restore();
 }
 
+// Lucide "paperclip" and "chevron-right" (24×24 viewBox), drawn as strokes.
+const PAPERCLIP_PATH = "m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551";
+const CHEVRON_PATH = "m9 18 6-6-6-6";
+export const LINK_CHIP_LABEL = "Lowkie";
+
+function strokeIcon(ctx: CanvasRenderingContext2D, path: string, x: number, y: number, size: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 24, size / 24);
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke(new Path2D(path));
+  ctx.restore();
+}
+
+/**
+ * The "🔗 Lowkie ›" pill under a post, in the style of the link pill Snapchat and Instagram
+ * show on Spotify shares, instead of a long printed URL. Frosted dark glass reads on any
+ * theme or photo. The real link rides along as the story's link sticker / attachment.
+ */
+export function paintLinkChip(ctx: CanvasRenderingContext2D, fonts: Fonts, row: Rect, label: string = LINK_CHIP_LABEL): void {
+  const icon = 46;
+  const chevron = 36;
+  const padX = 38;
+  const gap = 18;
+  ctx.font = `700 44px ${fonts.body}`;
+  const textWidth = Math.min(ctx.measureText(label).width, row.width - padX * 2 - icon - chevron - gap * 2);
+  const width = padX * 2 + icon + gap + textWidth + gap * 0.7 + chevron;
+  const x = row.x + (row.width - width) / 2;
+  const midY = row.y + row.height / 2;
+  ctx.save();
+  ctx.shadowColor = "rgba(22,18,31,0.25)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = "rgba(22,18,31,0.55)";
+  roundRect(ctx, x, row.y, width, row.height, row.height / 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(255,255,255,0.32)";
+  roundRect(ctx, x + 1.5, row.y + 1.5, width - 3, row.height - 3, (row.height - 3) / 2);
+  ctx.stroke();
+  ctx.strokeStyle = "#FFFFFF";
+  strokeIcon(ctx, PAPERCLIP_PATH, x + padX, midY - icon / 2, icon);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, x + padX + icon + gap, midY + 2, textWidth);
+  strokeIcon(ctx, CHEVRON_PATH, x + padX + icon + gap + textWidth + gap * 0.7, midY - chevron / 2, chevron);
+  ctx.restore();
+}
+
 export function paintLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, lh: number, align: CanvasTextAlign): void {
   ctx.textAlign = align;
   ctx.textBaseline = "top";
@@ -314,21 +368,7 @@ export async function renderStoryCard(input: StoryCardInput, canvas?: HTMLCanvas
   ctx.font = `${theme.answer.weight} ${layout.answer.fontSize}px ${answerFont}`;
   paintLines(ctx, layout.answer.lines, CARD_WIDTH / 2, layout.answer.y, layout.answer.lineHeightPx, "center");
 
-  // CTA
-  if (layout.cta) {
-    const c = layout.cta;
-    ctx.fillStyle = theme.cta.fill;
-    roundRect(ctx, c.x, c.y, c.width, c.height, 999);
-    ctx.fill();
-    ctx.fillStyle = theme.cta.text;
-    ctx.font = `800 46px ${fonts.display}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText("Send me an anonymous message", CARD_WIDTH / 2, c.titleY, c.width - 80);
-    ctx.fillStyle = theme.cta.subtext;
-    ctx.font = `700 36px ${fonts.body}`;
-    ctx.fillText(input.ctaLink, CARD_WIDTH / 2, c.linkY, c.width - 80);
-  }
+  if (layout.cta) paintLinkChip(ctx, fonts, layout.cta);
   paintWatermark(ctx, theme, layout.watermarkY);
   return el;
 }
@@ -350,8 +390,6 @@ export interface CardPhoto {
 export interface PromptCardInput {
   text: string;
   themeId: string;
-  /** e.g. "lowkie.app/p/abc1234" */
-  link: string;
   /** e.g. "@ama asks" */
   label: string;
   /** Optional photo; the chosen theme styles it (tint, colour grade, tilted frame). */
@@ -449,18 +487,7 @@ function paintPromptBody(ctx: CanvasRenderingContext2D, theme: StoryTheme, fonts
   ctx.fillText("Reply anonymously… 👀", r.x + 44, r.y + r.height / 2, r.width - 88);
   ctx.globalAlpha = 1;
 
-  const cta = layout.cta;
-  ctx.fillStyle = theme.cta.fill;
-  roundRect(ctx, cta.x, cta.y, cta.width, cta.height, 999);
-  ctx.fill();
-  ctx.fillStyle = theme.cta.text;
-  ctx.font = `800 46px ${fonts.display}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.fillText("Tap the link & reply anonymously", CARD_WIDTH / 2, cta.titleY, cta.width - 80);
-  ctx.fillStyle = theme.cta.subtext;
-  ctx.font = `700 38px ${fonts.body}`;
-  ctx.fillText(input.link, CARD_WIDTH / 2, cta.linkY, cta.width - 80);
+  paintLinkChip(ctx, fonts, layout.cta);
   paintWatermark(ctx, theme, layout.watermarkY);
 }
 

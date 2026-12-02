@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { APP_NAME } from "@/lib/constants";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnswerFeed } from "@/components/answer/answer-feed";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${p.displayName} (@${p.username})`,
     description: p.bio || p.prompt,
     alternates: { canonical: `/u/${p.username}` },
-    openGraph: { title: `${p.displayName} on Lowkie`, description: p.prompt, type: "profile", url: `/u/${p.username}`, username: p.username },
+    openGraph: { siteName: APP_NAME, title: `${p.displayName} on Lowkie`, description: p.prompt, type: "profile", url: `/u/${p.username}`, username: p.username },
     twitter: { card: "summary_large_image", title: `${p.displayName} on Lowkie`, description: p.prompt },
   };
 }

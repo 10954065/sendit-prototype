@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { APP_NAME } from "@/lib/constants";
 import { AnswerFeed } from "@/components/answer/answer-feed";
 import { PageHeader } from "@/components/shell/page-header";
 import { getViewer } from "@/server/auth/viewer";
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   title: "Discover anonymous questions & answers",
   description: "The best anonymous questions and the answers people posted loud.",
   alternates: { canonical: "/answers" },
-  openGraph: { title: "Discover on Lowkie", description: "The best anonymous questions and the answers people posted loud.", url: "/answers" },
+  openGraph: { siteName: APP_NAME, title: "Discover on Lowkie", description: "The best anonymous questions and the answers people posted loud.", url: "/answers" },
 };
 
 export default async function DiscoverPage() {

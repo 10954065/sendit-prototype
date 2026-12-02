@@ -145,7 +145,7 @@ test("one-tap sharing like NGL: story apps get the image via the phone's share m
   const [shared] = await shares();
   expect(shared?.files?.[0]?.type).toBe("image/png");
   expect(shared?.files?.[0]?.size).toBeGreaterThan(10_000);
-  await expect(page.getByText(/Link copied 📋 In Instagram Stories, add it with the link sticker/)).toBeVisible();
+  await expect(page.getByText(/Link copied 📋 In Instagram Stories, add it as a link sticker/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Post to Instagram Stories" })).toHaveCount(0);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/p\/[a-z0-9]+$/);
   await expect(page.getByTestId("share-sms")).toHaveAttribute("href", /^sms:\?&body=.*%2Fp%2F/);

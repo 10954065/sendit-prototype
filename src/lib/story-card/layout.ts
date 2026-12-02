@@ -15,6 +15,20 @@ export const WATERMARK_HEIGHT = 72;
 export const WATERMARK_Y = SAFE_BOTTOM - WATERMARK_HEIGHT / 2;
 const CONTENT_BOTTOM = SAFE_BOTTOM - WATERMARK_HEIGHT;
 
+/**
+ * "🔗 Lowkie ›" link pill drawn right under the post, like the link pill Snapchat and
+ * Instagram show for Spotify shares. The rect is the row it sits in; the renderer
+ * sizes the pill to its text and centres it.
+ */
+export const LINK_CHIP_HEIGHT = 104;
+export const LINK_CHIP_GAP = 40;
+/** Room a layout keeps under its content for the pill, plus breathing space above the logo. */
+const LINK_CHIP_SPACE = LINK_CHIP_GAP + LINK_CHIP_HEIGHT + 30;
+
+function linkChipRow(y: number): Rect {
+  return { x: SIDE_MARGIN, y, width: CARD_WIDTH - SIDE_MARGIN * 2, height: LINK_CHIP_HEIGHT };
+}
+
 export type Measure = (text: string, fontSize: number, weight: number) => number;
 
 export interface FitOptions {
@@ -118,7 +132,8 @@ export interface CardLayout {
   questionCard: Rect & { padding: number; labelY: number; textY: number };
   question: FittedText;
   answer: FittedText & { y: number };
-  cta: (Rect & { titleY: number; linkY: number }) | null;
+  /** The link pill under the answer, when the CTA is on. */
+  cta: Rect | null;
   watermarkY: number;
 }
 
@@ -133,11 +148,8 @@ export function computeCardLayout(content: CardContent, measure: Measure): CardL
   const contentWidth = CARD_WIDTH - SIDE_MARGIN * 2;
   const padding = 56;
   const labelBlock = 64;
-  const ctaHeight = content.showCta ? 190 : 0;
-  const ctaTop = CONTENT_BOTTOM - ctaHeight;
-
   const regionTop = SAFE_TOP + 150; // below the brand header
-  const regionBottom = (content.showCta ? ctaTop : CONTENT_BOTTOM) - 70;
+  const regionBottom = content.showCta ? CONTENT_BOTTOM - LINK_CHIP_SPACE : CONTENT_BOTTOM - 70;
   const regionHeight = regionBottom - regionTop;
   const gap = 72;
 
@@ -170,9 +182,7 @@ export function computeCardLayout(content: CardContent, measure: Measure): CardL
     },
     question,
     answer: { ...answer, y: startY + cardHeight + gap },
-    cta: content.showCta
-      ? { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 }
-      : null,
+    cta: content.showCta ? linkChipRow(startY + cardHeight + gap + answer.height + LINK_CHIP_GAP) : null,
     watermarkY: WATERMARK_Y,
   };
 }
@@ -183,7 +193,8 @@ export interface PromptCardLayout {
   card: Rect & { padding: number; labelY: number; textY: number };
   prompt: FittedText;
   replyBox: Rect;
-  cta: Rect & { titleY: number; linkY: number };
+  /** The link pill right under the post. */
+  cta: Rect;
   watermarkY: number;
 }
 
@@ -193,10 +204,8 @@ export function computePromptLayout(text: string, measure: Measure): PromptCardL
   const labelBlock = 74;
   const replyGap = 44;
   const replyHeight = 112;
-  const ctaHeight = 190;
-  const ctaTop = CONTENT_BOTTOM - ctaHeight;
   const regionTop = SAFE_TOP + 150;
-  const regionBottom = ctaTop - 70;
+  const regionBottom = CONTENT_BOTTOM - LINK_CHIP_SPACE;
   const prompt = fitText(
     text,
     { maxWidth: contentWidth - padding * 2, maxHeight: regionBottom - regionTop - padding * 2 - labelBlock - replyGap - replyHeight, maxSize: 96, minSize: 44, lineHeight: 1.15, weight: 800, maxLines: 8 },
@@ -210,7 +219,7 @@ export function computePromptLayout(text: string, measure: Measure): PromptCardL
     card: { x: SIDE_MARGIN, y, width: contentWidth, height: cardHeight, padding, labelY: y + padding, textY },
     prompt,
     replyBox: { x: SIDE_MARGIN + padding, y: textY + prompt.height + replyGap, width: contentWidth - padding * 2, height: replyHeight },
-    cta: { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 },
+    cta: linkChipRow(y + cardHeight + LINK_CHIP_GAP),
     watermarkY: WATERMARK_Y,
   };
 }
@@ -230,11 +239,9 @@ export function computePhotoPromptLayout(text: string, measure: Measure): PhotoP
   const labelBlock = 62;
   const replyGap = 32;
   const replyHeight = 96;
-  const ctaHeight = 190;
   const overlap = 72;
-  const ctaTop = CONTENT_BOTTOM - ctaHeight;
   const regionTop = SAFE_TOP + 130;
-  const regionBottom = ctaTop - 56;
+  const regionBottom = CONTENT_BOTTOM - LINK_CHIP_SPACE;
   const fixed = padding * 2 + labelBlock + replyGap + replyHeight;
   const textBudget = regionBottom - regionTop - MIN_PHOTO_HEIGHT + overlap - fixed;
   const prompt = fitText(
@@ -252,7 +259,7 @@ export function computePhotoPromptLayout(text: string, measure: Measure): PhotoP
     card: { x: SIDE_MARGIN, y: cardY, width: contentWidth, height: cardHeight, padding, labelY: cardY + padding, textY },
     prompt,
     replyBox: { x: SIDE_MARGIN + padding, y: textY + prompt.height + replyGap, width: contentWidth - padding * 2, height: replyHeight },
-    cta: { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 },
+    cta: linkChipRow(cardY + cardHeight + LINK_CHIP_GAP),
     watermarkY: WATERMARK_Y,
   };
 }
@@ -271,8 +278,8 @@ export interface ReplyCardLayout {
   card: Rect & { padding: number; labelY: number; promptY: number; replyY: number };
   prompt: FittedText | null;
   reply: FittedText;
-  /** Present only in "with my link" mode. */
-  cta: (Rect & { titleY: number; linkY: number }) | null;
+  /** The link pill under the sticker, only in "with my link" mode (it moves with the sticker). */
+  cta: Rect | null;
   watermarkY: number;
 }
 
@@ -292,10 +299,8 @@ export function computeReplyLayout(input: ReplyLayoutInput, measure: Measure): R
   const padding = 60;
   const labelBlock = 70;
   const promptGap = 26;
-  const ctaHeight = 190;
-  const ctaTop = CONTENT_BOTTOM - ctaHeight;
   const regionTop = SAFE_TOP + 20;
-  const regionBottom = input.withLink ? ctaTop - 50 : CONTENT_BOTTOM - 30;
+  const regionBottom = input.withLink ? CONTENT_BOTTOM - LINK_CHIP_SPACE : CONTENT_BOTTOM - 30;
   const textWidth = contentWidth - padding * 2;
   const prompt = input.prompt
     ? fitText(input.prompt, { maxWidth: textWidth, maxHeight: 170, maxSize: 44, minSize: 30, lineHeight: 1.25, weight: 600, maxLines: 3 }, measure)
@@ -313,7 +318,7 @@ export function computeReplyLayout(input: ReplyLayoutInput, measure: Measure): R
     card: { x: SIDE_MARGIN, y, width: contentWidth, height, padding, labelY, promptY, replyY: promptY + promptBlock },
     prompt,
     reply,
-    cta: input.withLink ? { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 } : null,
+    cta: input.withLink ? linkChipRow(y + height + LINK_CHIP_GAP) : null,
     watermarkY: WATERMARK_Y,
   };
 }

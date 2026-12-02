@@ -37,7 +37,7 @@ Reply anonymously on Lowkie:`;
     if (!native) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      renderPromptCard({ text: prompt, themeId: "gradient", link: shortLink.replace(/^https?:\/\//, ""), label: `@${username}` })
+      renderPromptCard({ text: prompt, themeId: "gradient", label: `@${username}` })
         .then(canvasToBlob)
         .then((blob) => {
           if (!cancelled) setStoryFile(new File([blob], "lowkie-link.png", { type: "image/png" }));
@@ -93,7 +93,7 @@ Reply anonymously on Lowkie:`;
     const done = () => {
       haptic();
       trackShare({ target: "link", channel });
-      toast.show(`Link copied 📋 In ${APP_NAMES[app]}, add it with the link sticker`, { tone: "success", durationMs: 7000 });
+      toast.show(`Link copied 📋 In ${APP_NAMES[app]}, add it as a link sticker on the 🔗 pill`, { tone: "success", durationMs: 7000 });
     };
     if (storyFile) {
       const r = await shareImageToApp(storyFile, appLink);
