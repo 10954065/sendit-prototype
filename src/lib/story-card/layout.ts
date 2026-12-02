@@ -1,0 +1,209 @@
+/**
+ * Pure layout maths for 1080×1920 story cards. No DOM access, so it is unit-tested
+ * with a fake text measurer and reused by the canvas renderer.
+ */
+export const CARD_WIDTH = 1080;
+export const CARD_HEIGHT = 1920;
+
+/** Instagram/Snapchat/WhatsApp overlay their UI over roughly the top and bottom 250px. */
+export const SAFE_TOP = 250;
+export const SAFE_BOTTOM = 1680;
+export const SIDE_MARGIN = 90;
+
+export type Measure = (text: string, fontSize: number, weight: number) => number;
+
+export interface FitOptions {
+  maxWidth: number;
+  maxHeight: number;
+  maxSize: number;
+  minSize: number;
+  lineHeight: number;
+  weight: number;
+  maxLines?: number;
+}
+
+export interface FittedText {
+  fontSize: number;
+  lines: string[];
+  lineHeightPx: number;
+  height: number;
+  truncated: boolean;
+}
+
+/** Break a single word that is wider than maxWidth into chunks that fit. */
+function breakLongWord(word: string, maxWidth: number, size: number, weight: number, measure: Measure): string[] {
+  const parts: string[] = [];
+  let current = "";
+  for (const ch of Array.from(word)) {
+    const candidate = current + ch;
+    if (current && measure(candidate, size, weight) > maxWidth) {
+      parts.push(current);
+      current = ch;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) parts.push(current);
+  return parts;
+}
+
+export function wrapText(text: string, maxWidth: number, size: number, weight: number, measure: Measure): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    const words = paragraph.split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      lines.push("");
+      continue;
+    }
+    let line = "";
+    for (const word of words) {
+      const pieces = measure(word, size, weight) > maxWidth ? breakLongWord(word, maxWidth, size, weight, measure) : [word];
+      for (const piece of pieces) {
+        const candidate = line ? `${line} ${piece}` : piece;
+        if (line && measure(candidate, size, weight) > maxWidth) {
+          lines.push(line);
+          line = piece;
+        } else {
+          line = candidate;
+        }
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+function ellipsize(line: string, maxWidth: number, size: number, weight: number, measure: Measure): string {
+  let out = line;
+  while (out.length > 1 && measure(`${out}…`, size, weight) > maxWidth) out = out.slice(0, -1);
+  return `${out.trimEnd()}…`;
+}
+
+/** Largest font size (stepping down by 2px) whose wrapped text fits the box. */
+export function fitText(text: string, opts: FitOptions, measure: Measure): FittedText {
+  for (let size = opts.maxSize; size >= opts.minSize; size -= 2) {
+    const lines = wrapText(text, opts.maxWidth, size, opts.weight, measure);
+    const lh = Math.round(size * opts.lineHeight);
+    const withinLines = opts.maxLines === undefined || lines.length <= opts.maxLines;
+    if (withinLines && lines.length * lh <= opts.maxHeight) {
+      return { fontSize: size, lines, lineHeightPx: lh, height: lines.length * lh, truncated: false };
+    }
+  }
+  // Even the minimum size overflows: clamp lines and ellipsize the last one.
+  const size = opts.minSize;
+  const lh = Math.round(size * opts.lineHeight);
+  const all = wrapText(text, opts.maxWidth, size, opts.weight, measure);
+  const maxLines = Math.max(1, Math.min(opts.maxLines ?? Infinity, Math.floor(opts.maxHeight / lh)));
+  const lines = all.slice(0, maxLines);
+  if (all.length > maxLines) {
+    lines[lines.length - 1] = ellipsize(lines[lines.length - 1] ?? "", opts.maxWidth, size, opts.weight, measure);
+  }
+  return { fontSize: size, lines, lineHeightPx: lh, height: lines.length * lh, truncated: all.length > maxLines };
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface CardLayout {
+  brand: { y: number };
+  questionCard: Rect & { padding: number; labelY: number; textY: number };
+  question: FittedText;
+  answer: FittedText & { y: number };
+  cta: (Rect & { titleY: number; linkY: number }) | null;
+  footerY: number;
+}
+
+export interface CardContent {
+  question: string;
+  answer: string;
+  showCta: boolean;
+  answerWeight: number;
+}
+
+export function computeCardLayout(content: CardContent, measure: Measure): CardLayout {
+  const contentWidth = CARD_WIDTH - SIDE_MARGIN * 2;
+  const padding = 56;
+  const labelBlock = 64;
+  const ctaHeight = content.showCta ? 190 : 0;
+  const ctaTop = SAFE_BOTTOM - ctaHeight;
+
+  const regionTop = SAFE_TOP + 150; // below the brand header
+  const regionBottom = (content.showCta ? ctaTop : SAFE_BOTTOM) - 70;
+  const regionHeight = regionBottom - regionTop;
+  const gap = 72;
+
+  const question = fitText(
+    content.question,
+    { maxWidth: contentWidth - padding * 2, maxHeight: Math.round(regionHeight * 0.42), maxSize: 60, minSize: 34, lineHeight: 1.3, weight: 600, maxLines: 9 },
+    measure,
+  );
+  const cardHeight = padding * 2 + labelBlock + question.height;
+
+  const answer = fitText(
+    content.answer,
+    { maxWidth: contentWidth, maxHeight: regionHeight - cardHeight - gap, maxSize: 88, minSize: 38, lineHeight: 1.18, weight: content.answerWeight },
+    measure,
+  );
+
+  const blockHeight = cardHeight + gap + answer.height;
+  const startY = regionTop + Math.max(0, Math.round((regionHeight - blockHeight) / 2));
+
+  return {
+    brand: { y: SAFE_TOP },
+    questionCard: {
+      x: SIDE_MARGIN,
+      y: startY,
+      width: contentWidth,
+      height: cardHeight,
+      padding,
+      labelY: startY + padding,
+      textY: startY + padding + labelBlock,
+    },
+    question,
+    answer: { ...answer, y: startY + cardHeight + gap },
+    cta: content.showCta
+      ? { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 }
+      : null,
+    footerY: SAFE_BOTTOM - 40,
+  };
+}
+
+// ─── Post (prompt) cards: "confession time 🤫 — reply anonymously" ────────────
+export interface PromptCardLayout {
+  brand: { y: number };
+  card: Rect & { padding: number; labelY: number; textY: number };
+  prompt: FittedText;
+  replyBox: Rect;
+  cta: Rect & { titleY: number; linkY: number };
+}
+
+export function computePromptLayout(text: string, measure: Measure): PromptCardLayout {
+  const contentWidth = CARD_WIDTH - SIDE_MARGIN * 2;
+  const padding = 64;
+  const labelBlock = 74;
+  const replyGap = 44;
+  const replyHeight = 112;
+  const ctaHeight = 190;
+  const ctaTop = SAFE_BOTTOM - ctaHeight;
+  const regionTop = SAFE_TOP + 150;
+  const regionBottom = ctaTop - 70;
+  const prompt = fitText(
+    text,
+    { maxWidth: contentWidth - padding * 2, maxHeight: regionBottom - regionTop - padding * 2 - labelBlock - replyGap - replyHeight, maxSize: 96, minSize: 44, lineHeight: 1.15, weight: 800, maxLines: 8 },
+    measure,
+  );
+  const cardHeight = padding * 2 + labelBlock + prompt.height + replyGap + replyHeight;
+  const y = regionTop + Math.max(0, Math.round((regionBottom - regionTop - cardHeight) / 2));
+  const textY = y + padding + labelBlock;
+  return {
+    brand: { y: SAFE_TOP },
+    card: { x: SIDE_MARGIN, y, width: contentWidth, height: cardHeight, padding, labelY: y + padding, textY },
+    prompt,
+    replyBox: { x: SIDE_MARGIN + padding, y: textY + prompt.height + replyGap, width: contentWidth - padding * 2, height: replyHeight },
+    cta: { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 },
+  };
+}

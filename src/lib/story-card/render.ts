@@ -1,0 +1,383 @@
+"use client";
+
+import { MARK } from "@/components/brand/mark-paths";
+import { WORDMARK_HEIGHT, WORDMARK_PATH, WORDMARK_WIDTH } from "@/components/brand/wordmark-path";
+import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePromptLayout, type Measure } from "./layout";
+import { getStoryTheme, type Background, type StoryTheme } from "./themes";
+
+export interface StoryCardInput {
+  question: string;
+  answer: string;
+  themeId: string;
+  showCta: boolean;
+  /** e.g. "lowkie.app/send/ama" */
+  ctaLink: string;
+}
+
+interface Fonts {
+  display: string;
+  body: string;
+}
+
+function resolveFonts(): Fonts {
+  const styles = getComputedStyle(document.documentElement);
+  const display = styles.getPropertyValue("--font-display").trim() || "system-ui";
+  const body = styles.getPropertyValue("--font-body").trim() || "system-ui";
+  return { display, body };
+}
+
+async function ensureFontsLoaded(fonts: Fonts): Promise<void> {
+  if (!("fonts" in document)) return;
+  await Promise.all([
+    document.fonts.load(`800 64px ${fonts.display}`),
+    document.fonts.load(`600 48px ${fonts.body}`),
+    document.fonts.load(`700 48px ${fonts.body}`),
+  ]).catch(() => undefined);
+}
+
+/** Deterministic PRNG so decorations are stable between preview and export. */
+function seeded(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 0xffffffff;
+  };
+}
+
+function hashString(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) h = Math.imul(h ^ input.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function paintBackground(ctx: CanvasRenderingContext2D, bg: Background): void {
+  if (bg.kind === "solid") {
+    ctx.fillStyle = bg.color;
+  } else if (bg.kind === "linear") {
+    const rad = ((bg.angle - 90) * Math.PI) / 180;
+    const cx = CARD_WIDTH / 2;
+    const cy = CARD_HEIGHT / 2;
+    const len = Math.abs(CARD_WIDTH * Math.cos(rad)) / 2 + Math.abs(CARD_HEIGHT * Math.sin(rad)) / 2;
+    const g = ctx.createLinearGradient(cx - Math.cos(rad) * len, cy - Math.sin(rad) * len, cx + Math.cos(rad) * len, cy + Math.sin(rad) * len);
+    bg.stops.forEach(([o, c]) => g.addColorStop(o, c));
+    ctx.fillStyle = g;
+  } else {
+    const g = ctx.createRadialGradient(CARD_WIDTH / 2, CARD_HEIGHT * 0.35, 80, CARD_WIDTH / 2, CARD_HEIGHT / 2, CARD_HEIGHT * 0.75);
+    bg.stops.forEach(([o, c]) => g.addColorStop(o, c));
+    ctx.fillStyle = g;
+  }
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+}
+
+function heartPath(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.3);
+  ctx.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+  ctx.bezierCurveTo(x - s * 0.5, y + s * 0.6, x, y + s * 0.8, x, y + s);
+  ctx.bezierCurveTo(x, y + s * 0.8, x + s * 0.5, y + s * 0.6, x + s * 0.5, y + s * 0.3);
+  ctx.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.3);
+  ctx.fill();
+}
+
+function paintDecorations(ctx: CanvasRenderingContext2D, theme: StoryTheme, seed: number): void {
+  const rand = seeded(seed);
+  const colors = theme.decorationColors;
+  const pick = () => colors[Math.floor(rand() * colors.length)] ?? "transparent";
+  ctx.save();
+  switch (theme.decoration) {
+    case "blobs": {
+      const spots: Array<[number, number, number]> = [
+        [CARD_WIDTH * 0.95, 180, 300],
+        [40, CARD_HEIGHT * 0.62, 260],
+        [CARD_WIDTH * 0.8, CARD_HEIGHT * 0.95, 230],
+      ];
+      spots.forEach(([x, y, r], i) => {
+        ctx.fillStyle = colors[i % colors.length] ?? "transparent";
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      break;
+    }
+    case "confetti": {
+      for (let i = 0; i < 70; i++) {
+        ctx.fillStyle = pick();
+        ctx.save();
+        ctx.translate(rand() * CARD_WIDTH, rand() * CARD_HEIGHT);
+        ctx.rotate(rand() * Math.PI);
+        ctx.fillRect(-10, -4, 20 + rand() * 16, 8);
+        ctx.restore();
+      }
+      break;
+    }
+    case "hearts": {
+      for (let i = 0; i < 22; i++) {
+        ctx.fillStyle = pick();
+        heartPath(ctx, rand() * CARD_WIDTH, rand() * CARD_HEIGHT, 40 + rand() * 70);
+      }
+      break;
+    }
+    case "grid": {
+      ctx.strokeStyle = pick();
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= CARD_WIDTH; x += 72) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, CARD_HEIGHT);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= CARD_HEIGHT; y += 72) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(CARD_WIDTH, y);
+        ctx.stroke();
+      }
+      break;
+    }
+    case "stripes": {
+      ctx.fillStyle = pick();
+      ctx.globalAlpha = 0.9;
+      for (let i = -4; i < 3; i++) {
+        ctx.save();
+        ctx.translate(CARD_WIDTH, i * 90 + 120);
+        ctx.rotate(-Math.PI / 5);
+        ctx.fillRect(-60, 0, 520, 26);
+        ctx.restore();
+      }
+      break;
+    }
+    case "sparkles": {
+      for (let i = 0; i < 28; i++) {
+        ctx.fillStyle = pick();
+        const x = rand() * CARD_WIDTH;
+        const y = rand() * CARD_HEIGHT;
+        const s = 6 + rand() * 18;
+        ctx.beginPath();
+        ctx.moveTo(x, y - s);
+        ctx.quadraticCurveTo(x, y, x + s, y);
+        ctx.quadraticCurveTo(x, y, x, y + s);
+        ctx.quadraticCurveTo(x, y, x - s, y);
+        ctx.quadraticCurveTo(x, y, x, y - s);
+        ctx.fill();
+      }
+      break;
+    }
+    case "none":
+      break;
+  }
+  ctx.restore();
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number): void {
+  // arcTo misbehaves when the radius exceeds half the box; clamp to get true pills.
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function paintBrand(ctx: CanvasRenderingContext2D, theme: StoryTheme, y: number): void {
+  const markSize = 84;
+  const wordHeight = 50;
+  const wordScale = wordHeight / WORDMARK_HEIGHT;
+  const wordWidth = WORDMARK_WIDTH * wordScale;
+  const total = markSize + 20 + wordWidth;
+  const x = (CARD_WIDTH - total) / 2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(markSize / MARK.size, markSize / MARK.size);
+  ctx.fillStyle = "#FF5B37";
+  roundRect(ctx, 0, 0, MARK.size, MARK.size, MARK.radius);
+  ctx.fill();
+  ctx.fillStyle = "#FFF6EA";
+  ctx.fill(new Path2D(MARK.bubble));
+  ctx.strokeStyle = "#16121F";
+  ctx.lineCap = "round";
+  ctx.lineWidth = 26;
+  ctx.stroke(new Path2D(MARK.closedEye));
+  ctx.lineWidth = 20;
+  ctx.stroke(new Path2D(MARK.smile));
+  ctx.fillStyle = "#16121F";
+  ctx.beginPath();
+  ctx.arc(MARK.openEye.cx, MARK.openEye.cy, MARK.openEye.r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#C8F560";
+  ctx.fill(new Path2D(MARK.sparkle));
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(x + markSize + 20, y + (markSize - wordHeight) / 2 + 2);
+  ctx.scale(wordScale, wordScale);
+  ctx.fillStyle = theme.brand.text;
+  ctx.fill(new Path2D(WORDMARK_PATH));
+  ctx.restore();
+}
+
+function paintLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, lh: number, align: CanvasTextAlign): void {
+  ctx.textAlign = align;
+  ctx.textBaseline = "top";
+  lines.forEach((line, i) => ctx.fillText(line, x, y + i * lh));
+}
+
+/** Draws the story card on a 1080×1920 canvas and returns it. */
+export async function renderStoryCard(input: StoryCardInput, canvas?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
+  const fonts = resolveFonts();
+  await ensureFontsLoaded(fonts);
+  const theme = getStoryTheme(input.themeId);
+  const el = canvas ?? document.createElement("canvas");
+  el.width = CARD_WIDTH;
+  el.height = CARD_HEIGHT;
+  const ctx = el.getContext("2d");
+  if (!ctx) throw new Error("Canvas is not supported on this device");
+
+  const measure: Measure = (text, size, weight) => {
+    ctx.font = `${weight} ${size}px ${weight >= 800 ? fonts.display : fonts.body}`;
+    return ctx.measureText(text).width;
+  };
+  const layout = computeCardLayout(
+    { question: input.question, answer: input.answer, showCta: input.showCta, answerWeight: theme.answer.weight },
+    measure,
+  );
+
+  paintBackground(ctx, theme.background);
+  paintDecorations(ctx, theme, hashString(input.themeId + input.question.length));
+  paintBrand(ctx, theme, layout.brand.y);
+
+  // Question card
+  const qc = layout.questionCard;
+  ctx.save();
+  if (theme.card.shadow) {
+    ctx.shadowColor = "rgba(22,18,31,0.25)";
+    ctx.shadowBlur = 50;
+    ctx.shadowOffsetY = 18;
+  }
+  ctx.fillStyle = theme.card.fill;
+  roundRect(ctx, qc.x, qc.y, qc.width, qc.height, 48);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = theme.card.label;
+  ctx.font = `800 30px ${fonts.body}`;
+  ctx.textBaseline = "top";
+  ctx.textAlign = "left";
+  ctx.fillText("ANONYMOUS MESSAGE", qc.x + qc.padding, qc.labelY);
+
+  ctx.fillStyle = theme.card.text;
+  ctx.font = `600 ${layout.question.fontSize}px ${fonts.body}`;
+  paintLines(ctx, layout.question.lines, qc.x + qc.padding, qc.textY, layout.question.lineHeightPx, "left");
+
+  // Answer
+  ctx.fillStyle = theme.answer.text;
+  const answerFont = theme.answer.weight >= 800 ? fonts.display : fonts.body;
+  ctx.font = `${theme.answer.weight} ${layout.answer.fontSize}px ${answerFont}`;
+  paintLines(ctx, layout.answer.lines, CARD_WIDTH / 2, layout.answer.y, layout.answer.lineHeightPx, "center");
+
+  // CTA
+  if (layout.cta) {
+    const c = layout.cta;
+    ctx.fillStyle = theme.cta.fill;
+    roundRect(ctx, c.x, c.y, c.width, c.height, 999);
+    ctx.fill();
+    ctx.fillStyle = theme.cta.text;
+    ctx.font = `800 46px ${fonts.display}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("Send me an anonymous message", CARD_WIDTH / 2, c.titleY, c.width - 80);
+    ctx.fillStyle = theme.cta.subtext;
+    ctx.font = `700 36px ${fonts.body}`;
+    ctx.fillText(input.ctaLink, CARD_WIDTH / 2, c.linkY, c.width - 80);
+  }
+  return el;
+}
+
+export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not create image"))), "image/png");
+  });
+}
+
+export interface PromptCardInput {
+  text: string;
+  themeId: string;
+  /** e.g. "lowkie.app/p/abc1234" */
+  link: string;
+  /** e.g. "@ama asks" */
+  label: string;
+}
+
+/** Draws a shareable post card (1080×1920) inviting anonymous replies. */
+export async function renderPromptCard(input: PromptCardInput, canvas?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
+  const fonts = resolveFonts();
+  await ensureFontsLoaded(fonts);
+  const theme = getStoryTheme(input.themeId);
+  const el = canvas ?? document.createElement("canvas");
+  el.width = CARD_WIDTH;
+  el.height = CARD_HEIGHT;
+  const ctx = el.getContext("2d");
+  if (!ctx) throw new Error("Canvas is not supported on this device");
+  const measure: Measure = (text, size, weight) => {
+    ctx.font = `${weight} ${size}px ${fonts.display}`;
+    return ctx.measureText(text).width;
+  };
+  const layout = computePromptLayout(input.text, measure);
+
+  paintBackground(ctx, theme.background);
+  paintDecorations(ctx, theme, hashString(`prompt:${input.themeId}`));
+  paintBrand(ctx, theme, layout.brand.y);
+
+  const c = layout.card;
+  ctx.save();
+  if (theme.card.shadow) {
+    ctx.shadowColor = "rgba(22,18,31,0.25)";
+    ctx.shadowBlur = 50;
+    ctx.shadowOffsetY = 18;
+  }
+  ctx.fillStyle = theme.card.fill;
+  roundRect(ctx, c.x, c.y, c.width, c.height, 56);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = theme.card.label;
+  ctx.font = `800 32px ${fonts.body}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillText(input.label.toUpperCase(), CARD_WIDTH / 2, c.labelY, c.width - c.padding * 2);
+
+  ctx.fillStyle = theme.card.text;
+  ctx.font = `800 ${layout.prompt.fontSize}px ${fonts.display}`;
+  paintLines(ctx, layout.prompt.lines, CARD_WIDTH / 2, c.textY, layout.prompt.lineHeightPx, "center");
+
+  // Faux reply box — signals "tap the link and reply".
+  const r = layout.replyBox;
+  ctx.save();
+  ctx.globalAlpha = 0.12;
+  ctx.fillStyle = theme.card.text;
+  roundRect(ctx, r.x, r.y, r.width, r.height, 999);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = theme.card.text;
+  ctx.globalAlpha = 0.6;
+  ctx.font = `600 38px ${fonts.body}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("Reply anonymously… 👀", r.x + 44, r.y + r.height / 2, r.width - 88);
+  ctx.globalAlpha = 1;
+
+  const cta = layout.cta;
+  ctx.fillStyle = theme.cta.fill;
+  roundRect(ctx, cta.x, cta.y, cta.width, cta.height, 999);
+  ctx.fill();
+  ctx.fillStyle = theme.cta.text;
+  ctx.font = `800 46px ${fonts.display}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillText("Tap the link & reply anonymously", CARD_WIDTH / 2, cta.titleY, cta.width - 80);
+  ctx.fillStyle = theme.cta.subtext;
+  ctx.font = `700 38px ${fonts.body}`;
+  ctx.fillText(input.link, CARD_WIDTH / 2, cta.linkY, cta.width - 80);
+  return el;
+}
