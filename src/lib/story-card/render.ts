@@ -2,7 +2,17 @@
 
 import { MARK } from "@/components/brand/mark-paths";
 import { WORDMARK_HEIGHT, WORDMARK_PATH, WORDMARK_WIDTH } from "@/components/brand/wordmark-path";
-import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePromptLayout, type Measure } from "./layout";
+import {
+  CARD_HEIGHT,
+  CARD_WIDTH,
+  computeCardLayout,
+  computePhotoPromptLayout,
+  computePromptLayout,
+  coverCrop,
+  type Measure,
+  type PhotoPromptCardLayout,
+  type PromptCardLayout,
+} from "./layout";
 import { getStoryTheme, type Background, type StoryTheme } from "./themes";
 
 export interface StoryCardInput {
@@ -12,8 +22,6 @@ export interface StoryCardInput {
   showCta: boolean;
   /** e.g. "lowkie.app/send/ama" */
   ctaLink: string;
-  /** Domain shown in the permanent watermark, e.g. "lowkie.app". */
-  watermark: string;
 }
 
 interface Fonts {
@@ -220,23 +228,18 @@ function paintBrand(ctx: CanvasRenderingContext2D, theme: StoryTheme, y: number)
 }
 
 /**
- * Permanent watermark: tiny mark + domain + invitation, centred in the bottom strip.
+ * Permanent watermark: just the Lowkie logo, small and quiet, centred in the bottom strip.
  * Shown on every exported card so viewers on any platform know where it came from.
  */
-function paintWatermark(ctx: CanvasRenderingContext2D, theme: StoryTheme, fonts: Fonts, y: number, host: string): void {
-  const markSize = 40;
-  const gap = 14;
-  const domain = host;
-  const tail = "  ·  get your own anonymous link";
+function paintWatermark(ctx: CanvasRenderingContext2D, theme: StoryTheme, y: number): void {
+  const markSize = 44;
+  const gap = 12;
+  const wordHeight = 28;
+  const wordScale = wordHeight / WORDMARK_HEIGHT;
+  const wordWidth = WORDMARK_WIDTH * wordScale;
+  const x = (CARD_WIDTH - (markSize + gap + wordWidth)) / 2;
   ctx.save();
-  ctx.textBaseline = "middle";
-  ctx.font = `800 30px ${fonts.body}`;
-  const domainWidth = ctx.measureText(domain).width;
-  ctx.font = `600 26px ${fonts.body}`;
-  const tailWidth = ctx.measureText(tail).width;
-  const total = markSize + gap + domainWidth + tailWidth;
-  let x = (CARD_WIDTH - total) / 2;
-  ctx.globalAlpha = 0.92;
+  ctx.globalAlpha = 0.85;
   ctx.translate(x, y - markSize / 2);
   ctx.scale(markSize / MARK.size, markSize / MARK.size);
   ctx.fillStyle = "#FF5B37";
@@ -245,14 +248,10 @@ function paintWatermark(ctx: CanvasRenderingContext2D, theme: StoryTheme, fonts:
   ctx.fillStyle = "#FFF6EA";
   ctx.fill(new Path2D(MARK.bubble));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  x += markSize + gap;
+  ctx.translate(x + markSize + gap, y - wordHeight / 2 + 1);
+  ctx.scale(wordScale, wordScale);
   ctx.fillStyle = theme.brand.text;
-  ctx.textAlign = "left";
-  ctx.font = `800 30px ${fonts.body}`;
-  ctx.fillText(domain, x, y);
-  ctx.globalAlpha = 0.72;
-  ctx.font = `600 26px ${fonts.body}`;
-  ctx.fillText(tail, x + domainWidth, y);
+  ctx.fill(new Path2D(WORDMARK_PATH));
   ctx.restore();
 }
 
@@ -330,7 +329,7 @@ export async function renderStoryCard(input: StoryCardInput, canvas?: HTMLCanvas
     ctx.font = `700 36px ${fonts.body}`;
     ctx.fillText(input.ctaLink, CARD_WIDTH / 2, c.linkY, c.width - 80);
   }
-  paintWatermark(ctx, theme, fonts, layout.watermarkY, input.watermark);
+  paintWatermark(ctx, theme, layout.watermarkY);
   return el;
 }
 
@@ -340,6 +339,14 @@ export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
+/** A decoded photo ready to draw. `key` changes whenever the photo does (drives preview redraws). */
+export interface CardPhoto {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  key: string;
+}
+
 export interface PromptCardInput {
   text: string;
   themeId: string;
@@ -347,33 +354,66 @@ export interface PromptCardInput {
   link: string;
   /** e.g. "@ama asks" */
   label: string;
-  /** Domain shown in the permanent watermark, e.g. "lowkie.app". */
-  watermark: string;
+  /** Optional photo; the chosen theme styles it (tint, colour grade, tilted frame). */
+  photo?: CardPhoto | null;
 }
 
-/** Draws a shareable post card (1080×1920) inviting anonymous replies. */
-export async function renderPromptCard(input: PromptCardInput, canvas?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
-  const fonts = resolveFonts();
-  await ensureFontsLoaded(fonts);
-  const theme = getStoryTheme(input.themeId);
-  const el = canvas ?? document.createElement("canvas");
-  el.width = CARD_WIDTH;
-  el.height = CARD_HEIGHT;
-  const ctx = el.getContext("2d");
-  if (!ctx) throw new Error("Canvas is not supported on this device");
-  const measure: Measure = (text, size, weight) => {
-    ctx.font = `${weight} ${size}px ${fonts.display}`;
-    return ctx.measureText(text).width;
-  };
-  const layout = computePromptLayout(input.text, measure);
-
+/** Cheap, universal blur: shrink the photo to a few pixels, then let smoothing stretch it back. */
+function paintPhotoBackdrop(ctx: CanvasRenderingContext2D, photo: CardPhoto, theme: StoryTheme): void {
+  const tiny = document.createElement("canvas");
+  tiny.width = 27;
+  tiny.height = 48;
+  const t = tiny.getContext("2d");
+  if (t) {
+    const c = coverCrop(photo.width, photo.height, tiny.width, tiny.height, 0.5);
+    t.drawImage(photo.source, c.sx, c.sy, c.sw, c.sh, 0, 0, tiny.width, tiny.height);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(tiny, 0, 0, CARD_WIDTH, CARD_HEIGHT);
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.globalAlpha = theme.photo.tint;
   paintBackground(ctx, theme.background);
-  paintDecorations(ctx, theme, hashString(`prompt:${input.themeId}`));
-  paintBrand(ctx, theme, layout.brand.y);
+  ctx.restore();
+}
 
+/** The photo in a theme-coloured frame, colour-graded and tilted the way the theme likes. */
+function paintFramedPhoto(ctx: CanvasRenderingContext2D, photo: CardPhoto, theme: StoryTheme, box: PhotoPromptCardLayout["photo"]): void {
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const inner = { w: box.width - box.border * 2, h: box.height - box.border * 2, r: Math.max(0, box.radius - box.border) };
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((theme.photo.tilt * Math.PI) / 180);
+  ctx.save();
+  ctx.shadowColor = "rgba(22,18,31,0.35)";
+  ctx.shadowBlur = 60;
+  ctx.shadowOffsetY = 24;
+  ctx.fillStyle = theme.card.fill;
+  roundRect(ctx, -box.width / 2, -box.height / 2, box.width, box.height, box.radius);
+  ctx.fill();
+  ctx.restore();
+  roundRect(ctx, -inner.w / 2, -inner.h / 2, inner.w, inner.h, inner.r);
+  ctx.clip();
+  const c = coverCrop(photo.width, photo.height, inner.w, inner.h);
+  ctx.drawImage(photo.source, c.sx, c.sy, c.sw, c.sh, -inner.w / 2, -inner.h / 2, inner.w, inner.h);
+  const grade = theme.photo.grade;
+  if (grade) {
+    ctx.globalCompositeOperation = grade.mode;
+    ctx.globalAlpha = grade.alpha;
+    ctx.fillStyle = grade.color;
+    ctx.fillRect(-inner.w / 2, -inner.h / 2, inner.w, inner.h);
+  }
+  ctx.restore();
+}
+
+/** Text card, reply box, CTA and watermark: identical for plain and photo posts. */
+function paintPromptBody(ctx: CanvasRenderingContext2D, theme: StoryTheme, fonts: Fonts, layout: PromptCardLayout, input: PromptCardInput): void {
   const c = layout.card;
   ctx.save();
-  if (theme.card.shadow) {
+  if (theme.card.shadow || input.photo) {
     ctx.shadowColor = "rgba(22,18,31,0.25)";
     ctx.shadowBlur = 50;
     ctx.shadowOffsetY = 18;
@@ -403,7 +443,7 @@ export async function renderPromptCard(input: PromptCardInput, canvas?: HTMLCanv
   ctx.restore();
   ctx.fillStyle = theme.card.text;
   ctx.globalAlpha = 0.6;
-  ctx.font = `600 38px ${fonts.body}`;
+  ctx.font = `600 ${Math.min(38, Math.round(r.height * 0.36))}px ${fonts.body}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText("Reply anonymously… 👀", r.x + 44, r.y + r.height / 2, r.width - 88);
@@ -421,6 +461,38 @@ export async function renderPromptCard(input: PromptCardInput, canvas?: HTMLCanv
   ctx.fillStyle = theme.cta.subtext;
   ctx.font = `700 38px ${fonts.body}`;
   ctx.fillText(input.link, CARD_WIDTH / 2, cta.linkY, cta.width - 80);
-  paintWatermark(ctx, theme, fonts, layout.watermarkY, input.watermark);
+  paintWatermark(ctx, theme, layout.watermarkY);
+}
+
+/** Draws a shareable post card (1080×1920) inviting anonymous replies, with or without a photo. */
+export async function renderPromptCard(input: PromptCardInput, canvas?: HTMLCanvasElement): Promise<HTMLCanvasElement> {
+  const fonts = resolveFonts();
+  await ensureFontsLoaded(fonts);
+  const theme = getStoryTheme(input.themeId);
+  const el = canvas ?? document.createElement("canvas");
+  el.width = CARD_WIDTH;
+  el.height = CARD_HEIGHT;
+  const ctx = el.getContext("2d");
+  if (!ctx) throw new Error("Canvas is not supported on this device");
+  const measure: Measure = (text, size, weight) => {
+    ctx.font = `${weight} ${size}px ${fonts.display}`;
+    return ctx.measureText(text).width;
+  };
+
+  if (input.photo) {
+    const layout = computePhotoPromptLayout(input.text, measure);
+    paintPhotoBackdrop(ctx, input.photo, theme);
+    paintDecorations(ctx, theme, hashString(`prompt:${input.themeId}`));
+    paintBrand(ctx, theme, layout.brand.y);
+    paintFramedPhoto(ctx, input.photo, theme, layout.photo);
+    paintPromptBody(ctx, theme, fonts, layout, input);
+    return el;
+  }
+
+  const layout = computePromptLayout(input.text, measure);
+  paintBackground(ctx, theme.background);
+  paintDecorations(ctx, theme, hashString(`prompt:${input.themeId}`));
+  paintBrand(ctx, theme, layout.brand.y);
+  paintPromptBody(ctx, theme, fonts, layout, input);
   return el;
 }

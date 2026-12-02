@@ -40,5 +40,5 @@ export function StoryCanvas({ input, className }: { input: StoryCardInput; class
 
 /** Live preview of a post card ("confession time 🤫, reply anonymously"). */
 export function PromptCanvas({ input, className }: { input: PromptCardInput; className?: string }) {
-  return <CanvasPreview drawKey={JSON.stringify(input)} draw={(c) => renderPromptCard(input, c)} label="Post card preview" className={className} />;
+  return <CanvasPreview drawKey={JSON.stringify({ ...input, photo: input.photo?.key ?? null })} draw={(c) => renderPromptCard(input, c)} label={input.photo ? "Post card preview with your photo" : "Post card preview"} className={className} />;
 }

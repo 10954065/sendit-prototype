@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Eye, Globe, Lock, Megaphone, Settings, Shield } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
+import { AvatarUploader } from "@/components/settings/avatar-uploader";
 import { LinkCard } from "@/components/share/link-card";
 import { requirePageProfile } from "@/server/auth/viewer";
 import { listOwnAnswers } from "@/server/services/answers";
@@ -18,7 +18,7 @@ export default async function MePage() {
   return (
     <div className="space-y-6 pt-6 lg:pt-8">
       <header className="flex items-center gap-4">
-        <Avatar src={avatarUrlFor(profile)} name={profile.displayName} size={72} />
+        <AvatarUploader variant="compact" initialUrl={avatarUrlFor(profile)} name={profile.displayName} size={72} />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-extrabold">{profile.displayName}</h1>
           <p className="font-semibold text-muted">@{profile.username}</p>

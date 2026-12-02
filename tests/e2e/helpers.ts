@@ -56,3 +56,17 @@ export function pngSize(buf: Buffer): { width: number; height: number } {
   expect(buf.subarray(1, 4).toString("ascii")).toBe("PNG");
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
+
+/**
+ * Inbox tiles are sealed envelopes that never show the message text, so tests find a
+ * message through inbox search and return its tile.
+ */
+export async function findMessage(page: Page, text: string) {
+  await page.goto("/inbox");
+  const loaded = page.waitForResponse((r) => r.url().includes("/api/inbox") && r.url().includes("q="));
+  await page.getByRole("searchbox", { name: "Search messages" }).fill(text);
+  await loaded;
+  const tile = page.getByTestId("inbox-item").first();
+  await tile.waitFor();
+  return tile;
+}

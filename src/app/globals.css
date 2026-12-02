@@ -167,6 +167,42 @@
 @keyframes shimmer {
   100% { transform: translateX(100%); }
 }
+/* Sealed envelopes give a little nudge now and then. */
+@keyframes wiggle {
+  0%, 82%, 100% { transform: rotate(0deg); }
+  86% { transform: rotate(-7deg); }
+  90% { transform: rotate(6deg); }
+  94% { transform: rotate(-3deg); }
+}
+.animate-wiggle { animation: wiggle 3.2s ease-in-out infinite; transform-origin: 50% 70%; }
+@keyframes letter-open {
+  0% { opacity: 0; transform: translateY(18px) scale(0.92) rotate(-2deg); }
+  60% { opacity: 1; transform: translateY(-4px) scale(1.01) rotate(0.5deg); }
+  100% { opacity: 1; transform: none; }
+}
+.animate-letter-open { animation: letter-open 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.animate-slide-in-left { animation: slide-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+.animate-slide-in-right { animation: slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (max-width: 639px) {
+  dialog[open].sheet-animate { animation: sheet-up 280ms cubic-bezier(0.16, 1, 0.3, 1); }
+}
+dialog[open].sheet-animate::backdrop { animation: fade-in 200ms ease-out; }
 .animate-wink { animation: wink 2.6s ease-in-out infinite; transform-origin: 318px 248px; }
 .animate-bob { animation: bob 2.4s ease-in-out infinite; }
 .animate-sparkle { animation: sparkle 2s ease-in-out infinite; transform-origin: 414px 106px; }

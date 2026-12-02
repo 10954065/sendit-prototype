@@ -27,7 +27,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
   return (
     <div className="space-y-6">
       <PageHeader title="Anonymous message" subtitle={timeAgo(message.createdAt)} back="/inbox" />
-      <article className="relative rounded-[2rem] border-2 border-ink bg-coral p-6 text-[#16121F] shadow-pop">
+      <article className="relative rounded-[2rem] border-2 border-ink bg-coral p-6 text-[#16121F] shadow-pop motion-safe:animate-letter-open">
         <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.16em]">From: someone lowkie 👀</p>
         {message.promptText ? <p className="mb-3 rounded-2xl bg-cream/70 px-3 py-2 text-sm font-bold" data-testid="message-post">Replying to your post: “{message.promptText}”</p> : null}
         {message.sensitive ? <SensitiveReveal>{bubble}</SensitiveReveal> : bubble}

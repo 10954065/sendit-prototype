@@ -1,70 +1,104 @@
 "use client";
 
 import { Camera, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
+import { decodePhoto, drawScaled, encodeForUpload, PhotoError } from "@/lib/image/photo";
 
-/** Downscale on-device to 256×256 WebP before upload (fast on mobile data; server re-encodes again). */
-async function downscale(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas unsupported");
-  const scale = Math.max(size / bitmap.width, size / bitmap.height);
-  const w = bitmap.width * scale;
-  const h = bitmap.height * scale;
-  ctx.drawImage(bitmap, (size - w) / 2, (size - h) / 2, w, h);
-  bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Encode failed"))), "image/webp", 0.85));
+const AVATAR_EDGE = 256;
+
+/** Square-crops on-device to 256px before upload (fast on mobile data); the server re-encodes again. */
+async function prepareAvatar(file: File): Promise<Blob> {
+  const photo = await decodePhoto(file);
+  try {
+    return await encodeForUpload(drawScaled(photo, AVATAR_EDGE, "square"));
+  } finally {
+    photo.release();
+  }
 }
 
-export function AvatarUploader({ initialUrl, name }: { initialUrl: string | null; name: string }) {
+type Props = {
+  initialUrl: string | null;
+  name: string;
+  /** Compact: just the avatar with a camera badge (Me page). Full: avatar plus buttons (Settings). */
+  variant?: "full" | "compact";
+  size?: number;
+};
+
+export function AvatarUploader({ initialUrl, name, variant = "full", size }: Props) {
   const toast = useToast();
+  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState(initialUrl);
-  const [busy, setBusy] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
 
-  async function onFile(file: File | undefined) {
+  async function handleFile(file: File | undefined) {
     if (!file) return;
-    if (!/^image\/(png|jpe?g|webp|heic|heif)$/.test(file.type)) return toast.show("Choose a PNG, JPEG or WebP image", { tone: "error" });
-    setBusy(true);
+    setIsBusy(true);
     try {
-      const blob = await downscale(file);
+      const blob = await prepareAvatar(file);
       const form = new FormData();
-      form.append("avatar", blob, "avatar.webp");
+      form.append("avatar", blob, blob.type === "image/webp" ? "avatar.webp" : "avatar.jpg");
       const res = await fetch("/api/profile/avatar", { method: "POST", body: form, credentials: "same-origin" });
       const body = (await res.json().catch(() => null)) as { data?: { avatarUrl: string }; error?: { message: string } } | null;
-      if (!res.ok || !body?.data) throw new Error(body?.error?.message ?? "Upload failed");
+      if (!res.ok || !body?.data) throw new Error(body?.error?.message ?? "Upload failed. Check your connection and try again.");
       setUrl(body.data.avatarUrl);
       toast.show("Looking good ✨", { tone: "success" });
+      router.refresh();
     } catch (e) {
-      toast.show(e instanceof Error ? e.message : "Upload failed", { tone: "error" });
+      const message = e instanceof PhotoError || e instanceof Error ? e.message : "Upload failed";
+      toast.show(message, { tone: "error" });
     } finally {
-      setBusy(false);
+      setIsBusy(false);
       if (input.current) input.current.value = "";
     }
   }
 
-  async function remove() {
-    setBusy(true);
+  async function handleRemove() {
+    setIsBusy(true);
     const res = await api("/api/profile/avatar", { method: "DELETE" });
-    setBusy(false);
-    if (res.ok) setUrl(null);
+    setIsBusy(false);
+    if (!res.ok) return toast.show(res.error?.message ?? "Couldn't remove your photo", { tone: "error" });
+    setUrl(null);
+    router.refresh();
+  }
+
+  const fileInput = (
+    <input ref={input} type="file" accept="image/*" className="sr-only" id={`avatar-input-${variant}`} data-testid="avatar-input" onChange={(e) => void handleFile(e.target.files?.[0])} />
+  );
+
+  if (variant === "compact") {
+    const px = size ?? 72;
+    return (
+      <div className="relative shrink-0" style={{ width: px, height: px }}>
+        {fileInput}
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          disabled={isBusy}
+          aria-label={url ? "Change profile photo" : "Add profile photo"}
+          className="group relative block rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/60"
+        >
+          <Avatar src={url} name={name} size={px} className={isBusy ? "opacity-60" : undefined} />
+          <span className="absolute -bottom-1 -right-1 inline-flex size-8 items-center justify-center rounded-full border-2 border-ink bg-lime text-[#16121F] shadow-pop transition-transform group-hover:scale-105 group-active:scale-95">
+            <Camera className="size-4" aria-hidden="true" />
+          </span>
+        </button>
+      </div>
+    );
   }
 
   return (
     <div className="flex items-center gap-4">
-      <Avatar src={url} name={name} size={80} />
+      {fileInput}
+      <Avatar src={url} name={name} size={size ?? 80} />
       <div className="flex flex-wrap gap-2">
-        <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" id="avatar-input" onChange={(e) => void onFile(e.target.files?.[0])} />
-        <Button size="sm" variant="dark" loading={busy} onClick={() => input.current?.click()}><Camera className="size-4" /> {url ? "Change photo" : "Add photo"}</Button>
-        {url ? <Button size="sm" variant="ghost" onClick={remove} disabled={busy}><Trash2 className="size-4" /> Remove</Button> : null}
+        <Button size="sm" variant="dark" loading={isBusy} onClick={() => input.current?.click()}><Camera className="size-4" /> {url ? "Change photo" : "Add photo"}</Button>
+        {url ? <Button size="sm" variant="ghost" onClick={handleRemove} disabled={isBusy}><Trash2 className="size-4" /> Remove</Button> : null}
       </div>
     </div>
   );

@@ -25,8 +25,12 @@ export default async function PostsPage() {
         <ul className="space-y-3" data-testid="posts-list">
           {posts.map((p) => (
             <li key={p.id} className="overflow-hidden rounded-[1.75rem] border-2 border-ink bg-surface shadow-pop">
-              <div className="p-4" style={{ background: getStoryTheme(p.theme).swatch }}>
-                <p className="rounded-2xl bg-cream px-4 py-3 font-display text-lg font-extrabold text-[#16121F]">{p.text}</p>
+              <div className="flex items-center gap-3 p-4" style={{ background: getStoryTheme(p.theme).swatch }}>
+                {p.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- served from our own API with cache headers
+                  <img src={p.photoUrl} alt="" className="size-16 shrink-0 rounded-xl border-[3px] border-cream object-cover shadow-pop" style={{ rotate: `${getStoryTheme(p.theme).photo.tilt}deg` }} data-testid="post-thumb" />
+                ) : null}
+                <p className="min-w-0 flex-1 rounded-2xl bg-cream px-4 py-3 font-display text-lg font-extrabold text-[#16121F]">{p.text}</p>
               </div>
               <div className="space-y-3 p-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">

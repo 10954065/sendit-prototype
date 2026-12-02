@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { devices, expect, test } from "@playwright/test";
-import { BASE, createAccount, db, pngSize } from "./helpers";
+import { BASE, createAccount, db, findMessage, pngSize } from "./helpers";
 
 test("post a prompt, share its link, and receive anonymous replies tagged with it", async ({ browser }) => {
   const ownerCtx = await browser.newContext({ ...devices["Pixel 7"], baseURL: BASE, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
@@ -53,8 +53,7 @@ test("post a prompt, share its link, and receive anonymous replies tagged with i
   await expect(fp.getByTestId("send-success")).toBeVisible();
 
   // 5. The reply lands in the owner's inbox, tagged with the post, and filterable.
-  await page.goto("/inbox");
-  const item = page.getByTestId("inbox-item").filter({ hasText: "disney" });
+  const item = await findMessage(page, "disney");
   await expect(item.getByTestId("inbox-item-post")).toContainText("confession time");
   await item.click();
   await expect(page.getByTestId("message-post")).toContainText("confession time");

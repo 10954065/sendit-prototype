@@ -43,6 +43,13 @@
       "when": 1796245819198,
       "tag": "0005_report_target_prompt",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796246867923,
+      "tag": "0006_prompt_photos",
+      "breakpoints": true
     }
   ]
 }

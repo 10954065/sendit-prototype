@@ -3,6 +3,7 @@ import { ResolveReportForm, SenderLookup } from "@/components/admin/report-tools
 import { requirePageRole } from "@/server/auth/viewer";
 import { ApiError } from "@/server/errors";
 import { getReport } from "@/server/services/moderation";
+import { promptHasPhoto } from "@/server/services/post-photos";
 import { timeAgo } from "@/lib/utils";
 
 export const metadata = { title: "Report" };
@@ -14,6 +15,7 @@ export default async function ReportDetail({ params }: { params: Promise<{ id: s
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   });
+  const hasPhoto = report.targetType === "prompt" ? await promptHasPhoto(report.targetId) : false;
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <div className="space-y-4">
@@ -27,6 +29,10 @@ export default async function ReportDetail({ params }: { params: Promise<{ id: s
         <section className="rounded-[1.5rem] border-2 border-ink bg-surface p-5">
           <h2 className="mb-2 text-sm font-extrabold uppercase tracking-wider text-muted">Reported content</h2>
           <p className="whitespace-pre-wrap break-words text-lg font-semibold">{report.contentSnapshot}</p>
+          {hasPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element -- moderator-only route, never cached
+            <img src={`/api/admin/post-photo/${report.targetId}`} alt="Reported post photo" className="mt-3 max-h-96 rounded-xl border-2 border-ink object-contain" data-testid="report-photo" />
+          ) : null}
           {report.details ? <p className="mt-3 rounded-xl bg-surface-2 p-3 text-sm"><strong>Reporter note:</strong> {report.details}</p> : null}
         </section>
         {report.aiAssessment ? (

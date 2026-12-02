@@ -30,7 +30,8 @@ async function resolveTarget(targetType: ReportTarget, targetId: string, reporte
   if (targetType === "prompt") {
     const post = isUuid(targetId) ? await db.query.prompts.findFirst({ where: eq(prompts.id, targetId) }) : undefined;
     if (!post) throw notFound("Post");
-    return { ownerId: post.userId, snapshot: `Post: ${post.text}` };
+    const photoNote = post.photoUpdatedAt ? "\n[Post has a photo, shown below]" : "";
+    return { ownerId: post.userId, snapshot: `Post: ${post.text}${photoNote}` };
   }
   const p = await db.query.profiles.findFirst({ where: eq(profiles.userId, targetId) });
   if (!p) throw notFound("Profile");
@@ -293,4 +294,10 @@ export async function lookupMessageSender(actor: { id: string; role: AdminRole }
     account: profile ? { userId: profile.userId, username: profile.username, status: profile.status } : null,
     consent: consent ? { choice: consent.choice, version: consent.consentVersion, at: consent.consentedAt.toISOString() } : null,
   };
+}
+
+/** Badge count for the admin sidebar. */
+export async function countOpenReports(): Promise<number> {
+  const [row] = await getDb().select({ n: sql<number>`count(*)::int` }).from(reports).where(eq(reports.status, "open"));
+  return Number(row?.n ?? 0);
 }

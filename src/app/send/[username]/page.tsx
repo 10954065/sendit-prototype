@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { LogoMark } from "@/components/brand/logo";
 import { ReportButton } from "@/components/moderation/report-button";
+import { PostPhotoFrame } from "@/components/posts/post-photo-frame";
 import { SendForm } from "@/components/send/send-form";
 import { PublicHeader } from "@/components/shell/public-chrome";
 import { Avatar } from "@/components/ui/avatar";
@@ -13,6 +14,7 @@ import { getViewer } from "@/server/auth/viewer";
 import { issueComposeToken } from "@/server/crypto";
 import { log } from "@/server/log";
 import { avatarUrlFor, findActiveProfileByUsername, recordProfileVisit, sanitizeSource } from "@/server/services/profiles";
+import { promptPhotoUrl } from "@/server/services/post-photos";
 import { findOpenPromptByCode } from "@/server/services/prompts";
 import { getSettings } from "@/server/services/settings";
 
@@ -48,6 +50,7 @@ export default async function SendPage({ params, searchParams }: Props) {
   const post = sp.p ? await findOpenPromptByCode(sp.p.toLowerCase()) : null;
   const activePost = post && post.userId === profile.userId ? post : null;
   const postClosed = Boolean(sp.p) && !activePost;
+  const postPhoto = activePost ? promptPhotoUrl(activePost) : null;
   const ip = ipFromHeaders(h);
   const ua = h.get("user-agent") ?? "";
   after(() => recordProfileVisit({ profileUserId: profile.userId, page: "send", ip, userAgent: ua, source }).catch((e: unknown) => log.error("visit.record_failed", e)));
@@ -60,6 +63,11 @@ export default async function SendPage({ params, searchParams }: Props) {
     <div className="flex min-h-dvh flex-col bg-[radial-gradient(circle_at_20%_0%,var(--color-coral-soft),transparent_45%),radial-gradient(circle_at_100%_30%,var(--color-lime-soft),transparent_40%)]">
       <PublicHeader signedIn={Boolean(viewer)} />
       <main className="mx-auto w-full max-w-lg flex-1 px-safe pb-safe pt-6">
+        {postPhoto && activePost ? (
+          <div className="mb-5">
+            <PostPhotoFrame src={postPhoto} themeId={activePost.theme} alt={`Photo posted by @${profile.username}`} />
+          </div>
+        ) : null}
         <div className="mb-5 flex flex-col items-center text-center">
           <Avatar src={avatarUrlFor(profile)} name={profile.displayName} size={84} className="shadow-pop" />
           {activePost ? <p className="mt-3 text-xs font-extrabold uppercase tracking-[0.16em] text-coral-strong">@{profile.username} asks</p> : null}

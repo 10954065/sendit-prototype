@@ -4,6 +4,7 @@ import { getDb } from "@/server/db";
 import { profiles, prompts } from "@/server/db/schema";
 import { ApiError, notFound } from "@/server/errors";
 import { randomCode } from "@/server/crypto";
+import { promptPhotoUrl } from "./post-photos";
 import { assertPublicTextAllowed } from "./profiles";
 import { enforce, scaled } from "./rate-limit";
 
@@ -16,6 +17,7 @@ export interface PromptSummary {
   theme: string;
   active: boolean;
   createdAt: string;
+  photoUrl: string | null;
   replies: number;
   unread: number;
 }
@@ -43,8 +45,8 @@ export async function createPrompt(userId: string, input: { text: string; theme:
 
 /** The user's posts with reply counts (only visible, non-deleted replies count). */
 export async function listPrompts(userId: string, limit = 50): Promise<PromptSummary[]> {
-  const r = await getDb().execute<{ id: string; code: string; text: string; theme: string; active: boolean; created_at: string; replies: number; unread: number }>(sql`
-    SELECT p.id, p.code, p.text, p.theme, p.active, p.created_at,
+  const r = await getDb().execute<{ id: string; code: string; text: string; theme: string; active: boolean; created_at: string; photo_updated_at: string | null; replies: number; unread: number }>(sql`
+    SELECT p.id, p.code, p.text, p.theme, p.active, p.created_at, p.photo_updated_at,
       count(m.id)::int AS replies,
       count(m.id) FILTER (WHERE m.read_at IS NULL)::int AS unread
     FROM prompts p
@@ -55,7 +57,9 @@ export async function listPrompts(userId: string, limit = 50): Promise<PromptSum
     LIMIT ${limit}`);
   return r.rows.map((x) => ({
     id: x.id, code: x.code, text: x.text, theme: x.theme, active: x.active,
-    createdAt: new Date(x.created_at).toISOString(), replies: Number(x.replies), unread: Number(x.unread),
+    createdAt: new Date(x.created_at).toISOString(),
+    photoUrl: promptPhotoUrl({ code: x.code, photoUpdatedAt: x.photo_updated_at ? new Date(x.photo_updated_at) : null }),
+    replies: Number(x.replies), unread: Number(x.unread),
   }));
 }
 

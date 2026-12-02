@@ -21,6 +21,8 @@ export const LIMITS = {
   reportDetailsMax: 500,
   appealMax: 1000,
   avatarMaxBytes: 300 * 1024,
+  /** Post photos are downscaled on-device first; this caps the upload itself. */
+  postPhotoMaxBytes: 1536 * 1024,
   inboxPageSize: 20,
   feedPageSize: 12,
   /** Minimum ms between the send page rendering and a submission (bot heuristic). */

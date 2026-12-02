@@ -72,3 +72,8 @@ npm run db:migrate
 ```
 
 Never edit a migration that has already been applied. For custom SQL, use `npx drizzle-kit generate --custom --name x`.
+
+## Post photos (migration 0006)
+
+- `prompts.photo_updated_at`: set when a post has a photo; doubles as the cache-busting version in its URL.
+- `prompt_photos` (`prompt_id` PK, FK to `prompts` with cascade delete): WebP bytes, mime, width, height. Kept out of `prompts` so post lists never load image bytes. Deleting a post or the account removes the photo.

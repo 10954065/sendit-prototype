@@ -62,3 +62,10 @@ Email security@lowkie.app (set this mailbox up before launch). Please don't test
 | Data export included internal referral and moderation-note fields | Removed from the export |
 | Sign-up confirmed whether an email was registered | Generic message. Set `RESEND_API_KEY` in production (a warning is logged if it's missing) |
 | Structured data includes user text | `safeJsonLd()` escapes `<`, `>` and `&`, which is unit-tested |
+
+## Post photos
+
+- Uploads are checked by magic bytes (not the declared type), size-capped before buffering, rate limited (30 per hour) and re-encoded by sharp, which drops EXIF/GPS and anything embedded in the file.
+- Photos are public only while the post is open and the owner is active. Closing, removing after a report, or banning hides them within the short cache window (10 minutes at most).
+- Moderators see a reported post's photo on the report page through a staff-only, uncached route.
+- Images are not screened by the text moderation pipeline. Reports are the safety net: every post with a photo has a "Report this post" button on its link page.

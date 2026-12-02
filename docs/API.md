@@ -38,10 +38,14 @@ Auth column key: **public** = no login needed · **user** = signed in and onboar
 | `DELETE /api/profile/avatar` | user | | |
 | `GET /api/avatar/:userId` | public | | WebP image (immutable cache) |
 | `POST /api/links` | user | | `{ code }`: new short link; the old one stops working |
-| `GET /api/prompts` | user* | | `{ items: [{ id, code, text, theme, active, replies, unread }] }` |
+| `GET /api/prompts` | user* | | `{ items: [{ id, code, text, theme, active, photoUrl, replies, unread }] }` |
 | `POST /api/prompts` | user (30/h) | `{ text ≤120, theme }` | `{ id, code, text, theme }` |
 | `PATCH /api/prompts/:id` | user* | `{ active }` | close or reopen |
 | `DELETE /api/prompts/:id` | user* | | replies stay in the inbox |
+| `POST /api/prompts/:id/photo` | owner (30/h) | multipart `photo` (≤1.5 MB after on-device resize; PNG/JPEG/WebP by magic bytes; Content-Length required) | `{ photoUrl }`. Re-encoded to WebP ≤1350px, metadata stripped |
+| `DELETE /api/prompts/:id/photo` | owner | | removes the photo |
+| `GET /api/post-photo/:code` | public | | WebP, only for open posts by active accounts; cached 5 to 10 min so removals take effect quickly |
+| `GET /api/admin/post-photo/:promptId` | moderator | | the reported photo, even after removal (`no-store`) |
 | `GET /api/og/prompt/:code` | public | | 1200×630 PNG link preview |
 
 ## Messaging

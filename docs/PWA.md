@@ -51,7 +51,7 @@ BASE_URL=http://localhost:3000 SHOT_EMAIL=… SHOT_PASSWORD=… SHOT_USERNAME=�
 
 ## Share watermark, link previews and SEO
 
-- **Watermark.** Every exported answer card and post card has a permanent bottom strip (inside the area social apps don't cover) with the Lowkie mark, the domain (`lowkie.app` in production) and "get your own anonymous link". It stays even when the user turns off the "Send me an anonymous message" call to action, so anyone who sees the image on WhatsApp, Instagram, Snapchat or TikTok knows where it came from.
+- **Watermark.** Every exported answer card and post card has a small Lowkie logo (mark and wordmark) in a bottom strip inside the area social apps do not cover. No link or extra text. It stays even when the user turns off the "Send me an anonymous message" call to action, so anyone who sees the image knows where it came from.
 - **Link previews.** Profiles, send links, `/s/` short links, `/p/` post links and public answers all produce 1200×630 preview images showing the domain. The images are CDN-cacheable.
 - **SEO.**
   - Canonical URLs on every public page.
@@ -60,3 +60,16 @@ BASE_URL=http://localhost:3000 SHOT_EMAIL=… SHOT_PASSWORD=… SHOT_USERNAME=�
   - A `robots.txt` that blocks private areas but lets preview crawlers reach images.
   - `noindex, follow` on thin send pages.
   - Optional `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`. After launch, submit `https://lowkie.app/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+
+## Mobile gestures
+
+All gestures use touch events (they keep flowing while the page scrolls), lock to one axis after 10px so normal scrolling is never blocked, and ignore form fields and sideways scrollers. Shared hook: `src/lib/use-swipe.ts`.
+
+- **Inbox:** swipe the envelope grid left or right to move between All, Unread, Pinned, Answered and Archived. The grid follows your finger.
+- **Bottom sheets:** drag the grab bar down to close. Sheets slide up when they open.
+- **Back:** swipe in from the left edge on any inner page (iPhone home-screen apps lose Safari's own back gesture).
+- **Admin:** swipe between sections; on a report, swipe right to go back. Section tabs are one scrollable row on phones.
+
+## Inbox envelopes
+
+The inbox list never shows message text. Each message is a sealed envelope tile (colour, category seal, time, post tag). Opening it shows the message with a small "letter opening" animation. Read messages show an opened envelope.

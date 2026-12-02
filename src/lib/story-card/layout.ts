@@ -214,3 +214,53 @@ export function computePromptLayout(text: string, measure: Measure): PromptCardL
     watermarkY: WATERMARK_Y,
   };
 }
+
+// Photo posts: framed photo on top, a compact text card overlapping its bottom edge.
+export interface PhotoPromptCardLayout extends PromptCardLayout {
+  /** Untilted frame box; the renderer rotates it around its centre by the theme's tilt. */
+  photo: Rect & { border: number; radius: number };
+}
+
+/** Smallest photo frame we allow, so the picture always stays the hero. */
+export const MIN_PHOTO_HEIGHT = 520;
+
+export function computePhotoPromptLayout(text: string, measure: Measure): PhotoPromptCardLayout {
+  const contentWidth = CARD_WIDTH - SIDE_MARGIN * 2;
+  const padding = 52;
+  const labelBlock = 62;
+  const replyGap = 32;
+  const replyHeight = 96;
+  const ctaHeight = 190;
+  const overlap = 72;
+  const ctaTop = CONTENT_BOTTOM - ctaHeight;
+  const regionTop = SAFE_TOP + 130;
+  const regionBottom = ctaTop - 56;
+  const fixed = padding * 2 + labelBlock + replyGap + replyHeight;
+  const textBudget = regionBottom - regionTop - MIN_PHOTO_HEIGHT + overlap - fixed;
+  const prompt = fitText(
+    text,
+    { maxWidth: contentWidth - padding * 2, maxHeight: Math.min(320, textBudget), maxSize: 72, minSize: 40, lineHeight: 1.15, weight: 800, maxLines: 5 },
+    measure,
+  );
+  const cardHeight = fixed + prompt.height;
+  const cardY = regionBottom - cardHeight;
+  const textY = cardY + padding + labelBlock;
+  const frameWidth = contentWidth - 60;
+  return {
+    brand: { y: SAFE_TOP },
+    photo: { x: (CARD_WIDTH - frameWidth) / 2, y: regionTop, width: frameWidth, height: cardY + overlap - regionTop, border: 16, radius: 56 },
+    card: { x: SIDE_MARGIN, y: cardY, width: contentWidth, height: cardHeight, padding, labelY: cardY + padding, textY },
+    prompt,
+    replyBox: { x: SIDE_MARGIN + padding, y: textY + prompt.height + replyGap, width: contentWidth - padding * 2, height: replyHeight },
+    cta: { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 },
+    watermarkY: WATERMARK_Y,
+  };
+}
+
+/** Source crop for drawing an image to fill a box ("cover"), biased upward where faces usually are. */
+export function coverCrop(srcW: number, srcH: number, boxW: number, boxH: number, focusY = 0.35): { sx: number; sy: number; sw: number; sh: number } {
+  const scale = Math.max(boxW / srcW, boxH / srcH);
+  const sw = boxW / scale;
+  const sh = boxH / scale;
+  return { sx: (srcW - sw) / 2, sy: (srcH - sh) * focusY, sw, sh };
+}

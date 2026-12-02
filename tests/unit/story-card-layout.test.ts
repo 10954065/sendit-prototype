@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePromptLayout, fitText, WATERMARK_HEIGHT, SAFE_BOTTOM, SAFE_TOP, SIDE_MARGIN, wrapText, type Measure } from "@/lib/story-card/layout";
+import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePhotoPromptLayout, computePromptLayout, coverCrop, fitText, MIN_PHOTO_HEIGHT, WATERMARK_HEIGHT, SAFE_BOTTOM, SAFE_TOP, SIDE_MARGIN, wrapText, type Measure } from "@/lib/story-card/layout";
 import { getStoryTheme, STORY_THEME_IDS } from "@/lib/story-card/themes";
 
 // Deterministic fake: every character is 0.55em wide.
@@ -100,5 +100,41 @@ describe("watermark strip", () => {
     const l = computePromptLayout("w ".repeat(60), measure);
     expect(l.cta.y + l.cta.height).toBeLessThanOrEqual(SAFE_BOTTOM - WATERMARK_HEIGHT);
     expect(l.watermarkY).toBeLessThan(SAFE_BOTTOM);
+  });
+});
+
+describe("photo post cards", () => {
+  it.each([["hi"], ["rate my fit 1 to 10 be honest"], ["w ".repeat(60)]])("keep the photo big, the card below it and clear of the watermark (%#)", (text) => {
+    const l = computePhotoPromptLayout(text, measure);
+    expect(l.photo.height).toBeGreaterThanOrEqual(MIN_PHOTO_HEIGHT);
+    expect(l.photo.y).toBeGreaterThanOrEqual(SAFE_TOP);
+    expect(l.photo.x).toBeGreaterThanOrEqual(SIDE_MARGIN);
+    expect(l.photo.x + l.photo.width).toBeLessThanOrEqual(CARD_WIDTH - SIDE_MARGIN);
+    // The text card overlaps the photo's bottom edge on purpose, and sits above the CTA.
+    expect(l.card.y).toBeLessThan(l.photo.y + l.photo.height);
+    expect(l.card.y).toBeGreaterThan(l.photo.y + MIN_PHOTO_HEIGHT / 2);
+    expect(l.card.y + l.card.height).toBeLessThanOrEqual(l.cta.y);
+    expect(l.cta.y + l.cta.height).toBeLessThanOrEqual(SAFE_BOTTOM - WATERMARK_HEIGHT);
+    expect(l.prompt.lines.length).toBeGreaterThan(0);
+  });
+
+  it("crops photos to fill the frame without distortion, biased toward the top", () => {
+    const portrait = coverCrop(1000, 2000, 800, 600);
+    expect(portrait.sw / portrait.sh).toBeCloseTo(800 / 600);
+    expect(portrait.sx).toBe(0);
+    expect(portrait.sy).toBeGreaterThan(0);
+    expect(portrait.sy).toBeLessThan((2000 - portrait.sh) / 2);
+    const landscape = coverCrop(2000, 1000, 800, 600);
+    expect(landscape.sh).toBe(1000);
+    expect(landscape.sx).toBeCloseTo((2000 - landscape.sw) / 2);
+  });
+
+  it("every theme defines how it dresses a photo", () => {
+    for (const id of STORY_THEME_IDS) {
+      const p = getStoryTheme(id).photo;
+      expect(p.tint).toBeGreaterThan(0.5);
+      expect(p.tint).toBeLessThanOrEqual(1);
+      expect(Math.abs(p.tilt)).toBeLessThanOrEqual(4);
+    }
   });
 });

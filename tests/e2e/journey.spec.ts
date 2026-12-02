@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { BASE, createAccount, db, grantRole, pngSize, sendViaUi, stubNativeShare, uid } from "./helpers";
+import { BASE, createAccount, db, findMessage, grantRole, pngSize, sendViaUi, stubNativeShare, uid } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -53,8 +53,11 @@ test("4 to 7. a guest in another browser sends a message; it arrives without sen
   await expect(gp.getByTestId("viral-cta")).toHaveAttribute("href", `/register?ref=${aliceUsername}`);
 
   await alicePage.goto("/inbox");
-  const item = alicePage.getByTestId("inbox-item").filter({ hasText: guestMessageText });
-  await expect(item).toBeVisible();
+  // The inbox shows sealed envelopes only: the text appears once the message is opened.
+  await expect(alicePage.getByTestId("inbox-item").first()).toBeVisible();
+  expect(await alicePage.locator("main").innerText()).not.toContain(guestMessageText);
+  const item = await findMessage(alicePage, guestMessageText);
+  await expect(item).toHaveAttribute("data-unread", "true");
   await item.click();
   await expect(alicePage.getByTestId("message-body")).toHaveText(guestMessageText);
   const html = await alicePage.content();
@@ -91,8 +94,7 @@ test("8 to 12. a registered sender chooses Anonymous Forever (default) and then 
 });
 
 test("13. there is no payment or identity-reveal functionality in V1", async () => {
-  await alicePage.goto("/inbox");
-  const reveal = alicePage.getByTestId("inbox-item").filter({ hasText: "bob reveal eligible" });
+  const reveal = await findMessage(alicePage, "bob reveal eligible");
   await reveal.click();
   await expect(alicePage.getByTestId("message-body")).toBeVisible();
   const text = (await alicePage.locator("main").innerText()).toLowerCase();
@@ -102,8 +104,7 @@ test("13. there is no payment or identity-reveal functionality in V1", async () 
 
 test("14 to 21. answer, theme, generate a 1080×1920 card, download, native share and WhatsApp", async () => {
   const page = alicePage;
-  await page.goto("/inbox");
-  await page.getByTestId("inbox-item").filter({ hasText: guestMessageText }).click();
+  await (await findMessage(page, guestMessageText)).click();
   await page.getByTestId("answer-input").fill("Waakye with extra shito, no debate 🔥");
   await page.getByTestId("theme-dark").click();
   await expect(page.getByTestId("theme-dark")).toHaveAttribute("aria-checked", "true");
@@ -159,8 +160,7 @@ test("23 to 24. AI question generation and reply suggestions (via the server-sid
   await expect(page.getByTestId("ai-results")).toContainText("Mock question one?");
   await expect(page.getByText("AI suggestions: edit before posting")).toBeVisible();
 
-  await page.goto("/inbox");
-  await page.getByTestId("inbox-item").filter({ hasText: "bob anonymous" }).click();
+  await (await findMessage(page, "bob anonymous")).click();
   await page.getByTestId("ai-suggest").click();
   await page.getByTestId("ai-suggestions").getByRole("button").first().click();
   await expect(page.getByTestId("answer-input")).toHaveValue("Mock reply one 😌");
@@ -198,8 +198,7 @@ test("25. report a message and resolve it as staff", async () => {
 
 test("26. block a guest sender; their messages are silently dropped", async () => {
   const page = alicePage;
-  await page.goto("/inbox");
-  await page.getByTestId("inbox-item").filter({ hasText: guestMessageText }).click();
+  await (await findMessage(page, guestMessageText)).click();
   await page.getByTestId("block-open").click();
   await page.getByTestId("confirm-action").click();
   await expect(page.getByText("Blocked.")).toBeVisible();

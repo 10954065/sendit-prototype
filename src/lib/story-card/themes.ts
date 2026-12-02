@@ -17,6 +17,19 @@ export type Background =
 
 export type Decoration = "none" | "blobs" | "confetti" | "hearts" | "grid" | "stripes" | "sparkles";
 
+/**
+ * How a theme dresses an uploaded photo: the theme background washes over a blurred
+ * copy of the photo, the photo itself gets a colour grade, and the frame can tilt.
+ */
+export interface PhotoStyle {
+  /** Opacity of the theme background painted over the blurred photo backdrop (0 to 1). */
+  tint: number;
+  /** Colour grade blended onto the sharp photo; null keeps the photo untouched. */
+  grade: { color: string; mode: "soft-light" | "multiply" | "screen" | "overlay"; alpha: number } | null;
+  /** Frame rotation in degrees. */
+  tilt: number;
+}
+
 export interface StoryTheme {
   id: StoryThemeId;
   label: string;
@@ -29,6 +42,7 @@ export interface StoryTheme {
   brand: { mark: "color" | "mono"; text: string };
   /** Swatch for the theme picker. */
   swatch: string;
+  photo: PhotoStyle;
 }
 
 export const STORY_THEMES: Record<StoryThemeId, StoryTheme> = {
@@ -43,6 +57,7 @@ export const STORY_THEMES: Record<StoryThemeId, StoryTheme> = {
     cta: { fill: "#16121F", text: "#FFF6EA", subtext: "#C8F560" },
     brand: { mark: "color", text: "#FFF6EA" },
     swatch: "linear-gradient(155deg,#FF5B37,#FF3D7F 55%,#7B3CFF)",
+    photo: { tint: 0.72, grade: { color: "#FF3D7F", mode: "soft-light", alpha: 0.45 }, tilt: -2 },
   },
   minimal: {
     id: "minimal",
@@ -55,6 +70,7 @@ export const STORY_THEMES: Record<StoryThemeId, StoryTheme> = {
     cta: { fill: "#16121F", text: "#FFFFFF", subtext: "#BDB6C8" },
     brand: { mark: "color", text: "#16121F" },
     swatch: "#F4F1EC",
+    photo: { tint: 0.88, grade: null, tilt: 0 },
   },
   dark: {
     id: "dark",
@@ -67,6 +83,7 @@ export const STORY_THEMES: Record<StoryThemeId, StoryTheme> = {
     cta: { fill: "#C8F560", text: "#16121F", subtext: "#16121F" },
     brand: { mark: "color", text: "#FFF6EA" },
     swatch: "radial-gradient(#2A2140,#0D0B13)",
+    photo: { tint: 0.8, grade: { color: "#2A2140", mode: "multiply", alpha: 0.35 }, tilt: 0 },
   },
   light: {
     id: "light",
@@ -79,6 +96,7 @@ export const STORY_THEMES: Record<StoryThemeId, StoryTheme> = {
     cta: { fill: "#FF5B37", text: "#16121F", subtext: "#16121F" },
     brand: { mark: "color", text: "#16121F" },
     swatch: "linear-gradient(#FFF6EA,#FFE3CC)",
+    photo: { tint: 0.86, grade: { color: "#FFE3CC", mode: "soft-light", alpha: 0.5 }, tilt: 1.5 },
   },
   colourful: {
     id: "colourful",
@@ -91,6 +109,7 @@ export const STORY_THEMES: Record<StoryThemeId, StoryTheme> = {
     cta: { fill: "#FFD23F", text: "#16121F", subtext: "#16121F" },
     brand: { mark: "color", text: "#FFFFFF" },
     swatch: "linear-gradient(135deg,#00C2A8,#2F7BFF,#B44CFF,#FF4FA3)",
+    photo: { tint: 0.7, grade: { color: "#B44CFF", mode: "soft-light", alpha: 0.45 }, tilt: 3 },
   },
   romantic: {
     id: "romantic",
@@ -103,6 +122,7 @@ export const STORY_THEMES: Record<StoryThemeId, StoryTheme> = {
     cta: { fill: "#4A1530", text: "#FFF5F7", subtext: "#FFD1DC" },
     brand: { mark: "color", text: "#4A1530" },
     swatch: "linear-gradient(170deg,#FFD1DC,#FF8FAB,#E0457B)",
+    photo: { tint: 0.74, grade: { color: "#FF8FAB", mode: "soft-light", alpha: 0.55 }, tilt: -2.5 },
   },
   playful: {
     id: "playful",
@@ -115,6 +135,7 @@ export const STORY_THEMES: Record<StoryThemeId, StoryTheme> = {
     cta: { fill: "#7B3CFF", text: "#FFFFFF", subtext: "#E6DBFF" },
     brand: { mark: "color", text: "#16121F" },
     swatch: "#C8F560",
+    photo: { tint: 0.82, grade: { color: "#C8F560", mode: "soft-light", alpha: 0.35 }, tilt: 3 },
   },
   bold: {
     id: "bold",
@@ -127,6 +148,7 @@ export const STORY_THEMES: Record<StoryThemeId, StoryTheme> = {
     cta: { fill: "#FFF6EA", text: "#16121F", subtext: "#FF5B37" },
     brand: { mark: "color", text: "#FFF6EA" },
     swatch: "#16121F",
+    photo: { tint: 0.84, grade: { color: "#FF5B37", mode: "overlay", alpha: 0.22 }, tilt: 0 },
   },
 };
 

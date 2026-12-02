@@ -2,11 +2,12 @@
 
 import { Check, Megaphone } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { QuestionStudio } from "@/components/ai/question-studio";
 import { ShareSheet } from "@/components/answer/share-sheet";
 import { PromptCanvas } from "@/components/answer/story-canvas";
 import { ThemePicker } from "@/components/answer/theme-picker";
+import { PostPhotoPicker, usePostPhoto, type PostPhoto } from "@/components/posts/post-photo-picker";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
@@ -24,6 +25,18 @@ const QUICK_POSTS = [
   "who's your crush? I won't tell 😳",
   "tell me something you've never told me",
 ];
+
+/** Attaches the photo to the new post so the link page shows it too. Returns false on failure. */
+async function uploadPhoto(postId: string, photo: PostPhoto): Promise<boolean> {
+  try {
+    const form = new FormData();
+    form.append("photo", photo.blob, photo.blob.type === "image/webp" ? "post.webp" : "post.jpg");
+    const res = await fetch(`/api/prompts/${postId}/photo`, { method: "POST", body: form, credentials: "same-origin" });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
 
 interface Created {
   id: string;
@@ -44,6 +57,8 @@ export function PostStudio({ username }: { username: string }) {
   const [created, setCreated] = useState<Created | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const showError = useCallback((message: string) => toast.show(message, { tone: "error" }), [toast]);
+  const { photo, isPreparing, pick: pickPhoto, clear: clearPhoto } = usePostPhoto(showError);
   const label = `@${username} asks`;
   const previewLink = `${displayHost()}/p/•••••••`;
 
@@ -65,8 +80,11 @@ export function PostStudio({ username }: { username: string }) {
     }
     const post = res.data;
     setCreated(post);
+    if (photo && !(await uploadPhoto(post.id, photo))) {
+      toast.show("Your photo didn't save to the link page, but it's on your story image.", { tone: "error" });
+    }
     try {
-      const canvas = await renderPromptCard({ text: post.text, themeId: theme, link: `${displayHost()}/p/${post.code}`, label, watermark: displayHost() });
+      const canvas = await renderPromptCard({ text: post.text, themeId: theme, link: `${displayHost()}/p/${post.code}`, label, photo: photo?.card ?? null });
       setBlob(await canvasToBlob(canvas));
       setShareOpen(true);
     } catch (e) {
@@ -74,6 +92,16 @@ export function PostStudio({ username }: { username: string }) {
     } finally {
       setCreating(false);
     }
+  }
+
+  function handlePickPhoto(file: File) {
+    setCreated(null);
+    void pickPhoto(file);
+  }
+
+  function handleClearPhoto() {
+    setCreated(null);
+    clearPhoto();
   }
 
   const postLink = created ? `${publicAppUrl()}/p/${created.code}` : "";
@@ -107,10 +135,17 @@ export function PostStudio({ username }: { username: string }) {
           ))}
         </div>
 
+        <div className="mt-4">
+          <PostPhotoPicker photo={photo} isPreparing={isPreparing} onPick={handlePickPhoto} onClear={handleClearPhoto} />
+        </div>
+
         {text.trim() ? (
           <div className="mt-5 space-y-4">
-            <ThemePicker value={theme} onChange={(t) => { setTheme(t); setCreated(null); }} />
-            <PromptCanvas input={{ text: text.trim(), themeId: theme, link: created ? `${displayHost()}/p/${created.code}` : previewLink, label, watermark: displayHost() }} />
+            <div>
+              <p className="mb-2 text-sm font-bold">{photo ? "Pick a style. Your photo takes its look." : "Pick a style"}</p>
+              <ThemePicker value={theme} onChange={(t) => { setTheme(t); setCreated(null); }} photoUrl={photo?.previewUrl ?? null} />
+            </div>
+            <PromptCanvas input={{ text: text.trim(), themeId: theme, link: created ? `${displayHost()}/p/${created.code}` : previewLink, label, photo: photo?.card ?? null }} />
           </div>
         ) : null}
 

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  integer,
   index,
   jsonb,
   pgEnum,
@@ -13,6 +14,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
+import { bytea } from "./profiles";
 
 export const messageStatus = pgEnum("message_status", ["visible", "held", "removed"]);
 export const messageCategory = pgEnum("message_category", [
@@ -42,10 +44,27 @@ export const prompts = pgTable(
     text: varchar("text", { length: 120 }).notNull(),
     theme: varchar("theme", { length: 24 }).notNull().default("gradient"),
     active: boolean("active").notNull().default(true),
+    /** Set when the post has a photo; also the cache-busting version for its URL. */
+    photoUpdatedAt: timestamp("photo_updated_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("prompts_code_unique").on(t.code), index("prompts_user_idx").on(t.userId, t.createdAt.desc())],
 );
+
+/**
+ * A post photo, re-encoded server-side (EXIF/GPS stripped). Kept out of `prompts`
+ * so post lists never load image bytes.
+ */
+export const promptPhotos = pgTable("prompt_photos", {
+  promptId: uuid("prompt_id")
+    .primaryKey()
+    .references(() => prompts.id, { onDelete: "cascade" }),
+  bytes: bytea("bytes").notNull(),
+  mime: varchar("mime", { length: 32 }).notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /**
  * Inbox records. Deliberately contains NO sender information of any kind.
