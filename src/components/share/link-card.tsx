@@ -3,6 +3,7 @@
 import { Check, Copy, RefreshCw, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useClientValue } from "@/lib/use-client-value";
+import { SocialTile } from "./social-icons";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
@@ -46,6 +47,23 @@ Reply anonymously on Lowkie:`;
     }
   }
 
+  const COPY_HINTS = {
+    instagram: { channel: "instagram_export", hint: "Link copied. In Instagram, paste it in your bio or a story link sticker." },
+    snapchat: { channel: "snapchat_export", hint: "Link copied. In Snapchat, add it to a snap with the 📎 link tool." },
+    tiktok: { channel: "tiktok_export", hint: "Link copied. In TikTok, paste it in your bio or a video caption." },
+  } as const;
+
+  async function copyFor(network: keyof typeof COPY_HINTS) {
+    const { channel, hint } = COPY_HINTS[network];
+    if (await copyText(`${shortLink}?src=${network}`)) {
+      haptic();
+      trackShare({ target: "link", channel });
+      toast.show(hint, { tone: "success", durationMs: 6000 });
+    } else {
+      toast.show("Couldn't copy. Long-press your link to copy it.", { tone: "error" });
+    }
+  }
+
   async function share() {
     const r = await nativeShare({ title: "Send me an anonymous message", text: shareText, url: `${shortLink}?src=share` });
     if (r === "shared") trackShare({ target: "link", channel: "native" });
@@ -74,37 +92,18 @@ Reply anonymously on Lowkie:`;
           </Button>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2 border-t-2 border-ink bg-cream p-3 sm:grid-cols-4">
+      <div className="space-y-3 border-t-2 border-ink bg-cream p-3 text-[#16121F]">
         {native ? (
-          <Button size="sm" variant="primary" onClick={share}><Share2 className="size-4" /> Share</Button>
+          <Button block variant="primary" onClick={share}><Share2 className="size-4" /> Share my link</Button>
         ) : null}
-        <a
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-4 text-sm font-bold text-[#0b2a17]"
-          href={whatsappUrl(`${shareText} ${shortLink}?src=whatsapp`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackShare({ target: "link", channel: "whatsapp" })}
-        >
-          WhatsApp
-        </a>
-        <a
-          className="inline-flex h-10 items-center justify-center rounded-full bg-ink px-4 text-sm font-bold text-bg"
-          href={xUrl(shareText, `${shortLink}?src=x`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackShare({ target: "link", channel: "x" })}
-        >
-          Post on X
-        </a>
-        <a
-          className="inline-flex h-10 items-center justify-center rounded-full bg-[#1877F2] px-4 text-sm font-bold text-white"
-          href={facebookUrl(`${shortLink}?src=facebook`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackShare({ target: "link", channel: "facebook" })}
-        >
-          Facebook
-        </a>
+        <div className="grid grid-cols-3 gap-x-1 gap-y-2 sm:grid-cols-6" role="group" aria-label="Share your link on">
+          <SocialTile network="whatsapp" href={whatsappUrl(`${shareText} ${shortLink}?src=whatsapp`)} onClick={() => trackShare({ target: "link", channel: "whatsapp" })} testId="link-whatsapp" />
+          <SocialTile network="instagram" ariaLabel="Copy link for Instagram" onClick={() => void copyFor("instagram")} testId="link-instagram" />
+          <SocialTile network="snapchat" ariaLabel="Copy link for Snapchat" onClick={() => void copyFor("snapchat")} testId="link-snapchat" />
+          <SocialTile network="tiktok" ariaLabel="Copy link for TikTok" onClick={() => void copyFor("tiktok")} testId="link-tiktok" />
+          <SocialTile network="x" ariaLabel="Post your link on X" href={xUrl(shareText, `${shortLink}?src=x`)} onClick={() => trackShare({ target: "link", channel: "x" })} testId="link-x" />
+          <SocialTile network="facebook" href={facebookUrl(`${shortLink}?src=facebook`)} onClick={() => trackShare({ target: "link", channel: "facebook" })} testId="link-facebook" />
+        </div>
       </div>
       {code ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink/20 bg-cream px-5 py-3 text-sm">

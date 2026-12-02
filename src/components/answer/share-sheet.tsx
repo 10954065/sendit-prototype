@@ -1,12 +1,13 @@
 "use client";
 
-import { Camera, Check, Copy, Download, Share2 } from "lucide-react";
+import { Check, Copy, Download, Share2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { canShareFiles, copyText, downloadBlob, facebookUrl, haptic, nativeShare, trackShare, whatsappUrl, xUrl, type ShareChannel } from "@/lib/share";
 import { useClientValue } from "@/lib/use-client-value";
+import { ActionTile, SocialBadge, SocialTile } from "@/components/share/social-icons";
 
 export interface ShareSheetProps {
   open: boolean;
@@ -112,6 +113,10 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, c
     <Sheet open={open} onClose={() => { setGuide(null); onClose(); }} title={guide ? `Post to ${GUIDES[guide].name}` : title} description={guide ? undefined : description}>
       {guide ? (
         <div className="space-y-4">
+          <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
+            <SocialBadge network={guide} size={44} />
+            <p className="text-sm font-semibold">Image saved and link copied. Now open {GUIDES[guide].name}.</p>
+          </div>
           <ol className="space-y-3">
             {GUIDES[guide].steps.map((s, i) => (
               <li key={s} className="flex gap-3">
@@ -127,31 +132,18 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, c
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-2">
-            {fileShare ? (
-              <Button variant="primary" onClick={shareImage} className="col-span-2" data-testid="share-native"><Share2 className="size-4" /> Share image + link</Button>
-            ) : null}
-            <Button variant="dark" onClick={() => save()} data-testid="share-download"><Download className="size-4" /> Save image</Button>
-            <a
-              href={whatsappUrl(`${caption} ${link}`)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="share-whatsapp"
-              onClick={() => track("whatsapp")}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 font-bold text-[#0b2a17]"
-            >
-              WhatsApp
-            </a>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <Button variant="soft" size="sm" className="whitespace-nowrap px-2 text-[13px]" onClick={() => exportFor("instagram")}><Camera className="size-4" /> Instagram</Button>
-            <Button variant="soft" size="sm" className="whitespace-nowrap px-2 text-[13px]" onClick={() => exportFor("snapchat")}>👻 Snapchat</Button>
-            <Button variant="soft" size="sm" className="whitespace-nowrap px-2 text-[13px]" onClick={() => exportFor("tiktok")}>🎵 TikTok</Button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <a href={xUrl(caption, link)} target="_blank" rel="noopener noreferrer" onClick={() => track("x")} className="inline-flex h-10 items-center justify-center rounded-full bg-ink px-4 text-sm font-bold text-bg">Post on X</a>
-            <a href={facebookUrl(link)} target="_blank" rel="noopener noreferrer" onClick={() => track("facebook")} className="inline-flex h-10 items-center justify-center rounded-full bg-[#1877F2] px-4 text-sm font-bold text-white">Facebook</a>
+        <div className="space-y-4">
+          {fileShare ? (
+            <Button variant="primary" block onClick={shareImage} data-testid="share-native"><Share2 className="size-4" /> Share image + link</Button>
+          ) : null}
+          <div className="grid grid-cols-4 gap-x-0.5 gap-y-3" role="group" aria-label="Share to">
+            <SocialTile network="whatsapp" href={whatsappUrl(`${caption} ${link}`)} onClick={() => track("whatsapp")} testId="share-whatsapp" />
+            <SocialTile network="instagram" ariaLabel="Post to Instagram Stories" onClick={() => void exportFor("instagram")} testId="share-instagram" />
+            <SocialTile network="snapchat" ariaLabel="Post to Snapchat" onClick={() => void exportFor("snapchat")} testId="share-snapchat" />
+            <SocialTile network="tiktok" ariaLabel="Post to TikTok" onClick={() => void exportFor("tiktok")} testId="share-tiktok" />
+            <SocialTile network="x" label="X" ariaLabel="Post on X" href={xUrl(caption, link)} onClick={() => track("x")} testId="share-x" />
+            <SocialTile network="facebook" href={facebookUrl(link)} onClick={() => track("facebook")} testId="share-facebook" />
+            <ActionTile icon={<Download className="size-6" />} label="Save image" onClick={() => save()} testId="share-download" />
           </div>
           <button type="button" onClick={copyLink} data-testid="share-copy" className="flex min-h-12 w-full items-center gap-3 rounded-2xl border-2 border-line px-4 text-left hover:border-ink/40">
             {copied ? <Check className="size-5 text-success" /> : <Copy className="size-5" />}

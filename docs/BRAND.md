@@ -56,3 +56,11 @@ Playful, warm and short. Safety copy is plain and calm. We never promise "100% u
 ## Visual language
 
 Thick ink outlines (2px), chunky rounded shapes, a hard offset "sticker" shadow on primary buttons, and grain texture on hero sections. Empty states use original illustrations in the same style (`src/components/brand/illustrations.tsx`).
+
+## Third-party logos in share buttons
+
+The share sheet and the link card show the WhatsApp, Instagram, Snapchat, TikTok, X and Facebook logos on each platform's own brand colour (`src/components/share/social-icons.tsx`).
+
+- The glyph paths come from [Simple Icons](https://simpleicons.org) v16.39.0 (CC0 1.0), copied into `src/components/share/social-paths.ts`, so the whole icon package isn't shipped.
+- The logos are trademarks of their owners. They are used only to label "share to" actions, unmodified and at their brand colours, as each platform's brand guidelines allow for share buttons. Don't recolour, stretch or combine them with the Lowkie mark.
+- WhatsApp, X and Facebook open the platform with the text and link ready to post. Instagram, Snapchat and TikTok don't let websites post for you, so their tiles save the image and copy the link, then show the user exactly where to paste it.
