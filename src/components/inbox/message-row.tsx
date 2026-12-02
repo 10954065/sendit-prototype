@@ -18,74 +18,97 @@ export interface InboxItemView {
   promptText: string | null;
 }
 
-const CATEGORY_EMOJI: Record<MessageCategory, string> = {
-  question: "❓", compliment: "💖", confession: "🤫", crush: "😳", feedback: "💬", joke: "😂", other: "✨",
-};
+/** Soft gradients for unread envelopes; all keep dark text readable. */
+const UNREAD_BACKGROUNDS = [
+  "bg-[linear-gradient(150deg,#FFB199_0%,#FF7A9A_100%)]",
+  "bg-[linear-gradient(150deg,#D9F99D_0%,#86E3CE_100%)]",
+  "bg-[linear-gradient(150deg,#FFE27A_0%,#FFB463_100%)]",
+  "bg-[linear-gradient(150deg,#D4C8FF_0%,#FFB3D9_100%)]",
+  "bg-[linear-gradient(150deg,#A5F3E4_0%,#9CC3FF_100%)]",
+];
 
-const TILE_COLORS = ["bg-coral", "bg-lime", "bg-[#FFD23F]", "bg-[#B9A6FF]", "bg-[#7EE0D2]", "bg-[#FF9EC4]"];
-
-function tileColor(id: string): string {
+function backgroundFor(id: string): string {
   let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h + id.charCodeAt(i)) % 997;
-  return TILE_COLORS[h % TILE_COLORS.length] ?? "bg-coral";
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return UNREAD_BACKGROUNDS[h % UNREAD_BACKGROUNDS.length] ?? UNREAD_BACKGROUNDS[0]!;
 }
 
-/** Sealed (unread) or opened envelope. The message itself only shows once you open it. */
-function Envelope({ open, seal }: { open: boolean; seal: string }) {
+const INK = "#16121F";
+
+/**
+ * Envelope illustration drawn entirely inside its 100×84 box (nothing pokes out of
+ * the tile). Sealed: flap closed with a heart wax seal. Opened: flap up, letter peeking.
+ */
+function Envelope({ open }: { open: boolean }) {
   return (
-    <span className="relative inline-block h-[58px] w-[78px]" aria-hidden="true">
-      <svg viewBox="0 0 78 58" className="absolute inset-0 size-full overflow-visible">
-        {open ? (
-          <>
-            <path d="M4 22 L39 2 L74 22" fill="#FFE3CC" stroke="#16121F" strokeWidth="3" strokeLinejoin="round" />
-            <g transform="rotate(-6 39 20)">
-              <rect x="15" y="-8" width="48" height="40" rx="5" fill="#FFFFFF" stroke="#16121F" strokeWidth="3" />
-              <path d="M23 2h32M23 10h24M23 18h28" stroke="#16121F" strokeOpacity=".35" strokeWidth="3" strokeLinecap="round" />
-            </g>
-          </>
-        ) : null}
-        <rect x="3" y="20" width="72" height="36" rx="7" fill="#FFF6EA" stroke="#16121F" strokeWidth="3" />
-        <path d="M5 54 L39 32 L73 54" fill="none" stroke="#16121F" strokeWidth="3" strokeLinejoin="round" />
-        {open ? null : <path d="M4 22 L39 44 L74 22" fill="#FFF6EA" stroke="#16121F" strokeWidth="3" strokeLinejoin="round" />}
-      </svg>
-      {open ? null : (
-        <span className="absolute left-1/2 top-[36px] inline-flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-coral text-sm leading-none shadow-sm">
-          {seal}
-        </span>
+    <svg viewBox="0 0 100 84" className="h-[66px] w-[80px] drop-shadow-[0_3px_0_rgba(22,18,31,0.18)]" aria-hidden="true">
+      {open ? (
+        <>
+          <rect x="6" y="26" width="88" height="52" rx="10" fill="#F3E6D6" stroke={INK} strokeWidth="3" />
+          <path d="M8 28 L50 5 L92 28" fill="#FFE3CC" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+          <rect x="20" y="12" width="60" height="44" rx="5" fill="#FFFFFF" stroke={INK} strokeWidth="3" />
+          <path d="M30 22h40M30 30h30M30 38h36" stroke={INK} strokeOpacity="0.3" strokeWidth="3" strokeLinecap="round" />
+          <path d="M6 38 L50 60 L94 38 L94 70 Q94 78 86 78 L14 78 Q6 78 6 70 Z" fill="#FFF6EA" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        </>
+      ) : (
+        <>
+          <rect x="6" y="18" width="88" height="60" rx="10" fill="#FFF6EA" stroke={INK} strokeWidth="3" />
+          <path d="M9 75 L50 49 L91 75" fill="none" stroke={INK} strokeOpacity="0.35" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M7 22 L50 54 L93 22" fill="#FFF6EA" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+          <circle cx="50" cy="54" r="12" fill="#FF4D5E" stroke={INK} strokeWidth="3" />
+          <path d="M50 60.5 C43.5 56 44 49.5 47.8 49.5 C49 49.5 49.8 50.4 50 51.4 C50.2 50.4 51 49.5 52.2 49.5 C56 49.5 56.5 56 50 60.5 Z" fill="#FFFFFF" />
+        </>
       )}
-    </span>
+    </svg>
   );
 }
 
-/** One inbox message as a cute envelope tile: no preview of the text, tap to open it. */
+/** One inbox message as an envelope tile: no preview of the text, tap to open it. */
 export function MessageRow({ item }: { item: InboxItemView }) {
   const unread = !item.readAt;
-  const seal = item.sensitive ? "🙈" : item.category ? CATEGORY_EMOJI[item.category] : "💌";
   const status = unread ? "New message" : "Opened";
   return (
     <Link
       href={`/inbox/${item.id}`}
       data-testid="inbox-item"
       data-unread={unread ? "true" : "false"}
-      aria-label={`${status} from someone anonymous, ${timeAgo(item.createdAt)}${item.promptText ? `, reply to your post “${item.promptText}”` : ""}. Tap to open.`}
+      aria-label={`${status} from someone anonymous, ${timeAgo(item.createdAt)}${item.promptText ? `, reply to your post “${item.promptText}”` : ""}${item.answerId ? ", answered" : ""}. Tap to open.`}
       className={cn(
-        "group relative flex aspect-square flex-col items-center justify-center gap-2 overflow-hidden rounded-[1.75rem] border-2 p-3 text-center transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/60",
-        unread ? cn("border-ink text-[#16121F] shadow-pop", tileColor(item.id)) : "border-line bg-surface text-ink hover:border-ink/40",
+        "group flex h-full min-h-[176px] flex-col rounded-[1.75rem] border-2 p-3 transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/60",
+        unread ? cn("border-ink text-[#16121F] shadow-pop", backgroundFor(item.id)) : "border-line bg-surface text-ink hover:border-ink/30",
       )}
     >
-      <span className="absolute left-2.5 top-2.5 flex gap-1">
-        {item.pinnedAt ? <span className="inline-flex size-6 items-center justify-center rounded-full bg-ink text-bg"><Pin className="size-3" aria-hidden="true" /></span> : null}
-        {item.answerId ? <span className="inline-flex size-6 items-center justify-center rounded-full bg-success text-white"><Check className="size-3.5" aria-hidden="true" /></span> : null}
+      <span className="flex h-6 items-center justify-between gap-1">
+        <span className="flex items-center gap-1">
+          {item.pinnedAt ? (
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-ink text-bg" title="Pinned"><Pin className="size-3" aria-hidden="true" /></span>
+          ) : null}
+          {item.answerId ? (
+            <span className="inline-flex size-6 items-center justify-center rounded-full bg-success text-white" title="Answered"><Check className="size-3.5" aria-hidden="true" /></span>
+          ) : null}
+        </span>
+        {unread ? <span className="rounded-full bg-[#16121F] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#FFF6EA]">New</span> : null}
       </span>
-      {unread ? <span className="absolute right-3 top-3 size-3 rounded-full border-2 border-ink bg-coral" aria-hidden="true" /> : null}
-      <span className={unread ? "motion-safe:animate-wiggle" : "opacity-80"}>
-        <Envelope open={!unread} seal={seal} />
+
+      <span className={cn("flex flex-1 items-center justify-center py-1", unread ? "motion-safe:animate-wiggle" : "opacity-75 saturate-50")}>
+        <Envelope open={!unread} />
       </span>
-      <span className="block text-sm font-extrabold leading-tight">{status}</span>
-      <time dateTime={item.createdAt} className={cn("block text-xs font-semibold", unread ? "text-[#16121F]/70" : "text-muted")}>{timeAgo(item.createdAt)}</time>
-      {item.promptText ? (
-        <span className="absolute inset-x-2 bottom-2 truncate rounded-full bg-[#16121F]/10 px-2 py-0.5 text-[11px] font-bold" data-testid="inbox-item-post">↪ {item.promptText}</span>
-      ) : null}
+
+      <span className="block text-center">
+        <span className="block font-display text-[15px] font-extrabold leading-tight">{status}</span>
+        <time dateTime={item.createdAt} className={cn("mt-0.5 block text-xs font-semibold", unread ? "text-[#16121F]/65" : "text-muted")}>{timeAgo(item.createdAt)}</time>
+        {/* Same slot on every tile (filled or not) so envelopes line up across a row. */}
+        {item.promptText ? (
+          <span
+            className={cn("mt-2 block h-6 truncate rounded-full px-2.5 py-1 text-[11px] font-bold leading-4", unread ? "bg-white/55 text-[#16121F]" : "bg-surface-2 text-ink")}
+            data-testid="inbox-item-post"
+          >
+            ↪ {item.promptText}
+          </span>
+        ) : (
+          <span className="mt-2 block h-6" aria-hidden="true" />
+        )}
+      </span>
     </Link>
   );
 }

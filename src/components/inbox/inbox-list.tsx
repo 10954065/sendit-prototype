@@ -209,7 +209,7 @@ export function InboxList({ initial, posts = [], initialPost = "" }: { initial: 
           body={filtered ? "No messages match these filters." : "Share your link and anonymous messages will show up here."}
         />
       ) : (
-        <ul className="mt-4 grid grid-cols-2 gap-3 min-[420px]:grid-cols-3 lg:grid-cols-4" aria-busy={loading}>
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-busy={loading}>
           {items.map((item) => (
             <li key={item.id}><MessageRow item={item} /></li>
           ))}
