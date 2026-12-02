@@ -1,11 +1,11 @@
 "use client";
 
-import { Check, Copy, Download, Share2 } from "lucide-react";
+import { Check, Copy, Download, MessageSquare, Share2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
-import { canShareFiles, copyText, downloadBlob, facebookUrl, haptic, nativeShare, trackShare, whatsappUrl, xUrl, type ShareChannel } from "@/lib/share";
+import { canShareFiles, copyText, downloadBlob, facebookUrl, haptic, nativeShare, shareImageToApp, smsUrl, snapchatUrl, trackShare, whatsappUrl, xUrl, type ShareChannel, type StoryApp } from "@/lib/share";
 import { useClientValue } from "@/lib/use-client-value";
 import { ActionTile, SocialBadge, SocialTile } from "@/components/share/social-icons";
 
@@ -27,7 +27,7 @@ export interface ShareSheetProps {
   copyLabel?: string;
 }
 
-type Guide = "instagram" | "snapchat" | "tiktok" | null;
+type Guide = StoryApp | null;
 
 const GUIDES: Record<Exclude<Guide, null>, { name: string; channel: ShareChannel; steps: string[] }> = {
   instagram: {
@@ -63,9 +63,11 @@ const GUIDES: Record<Exclude<Guide, null>, { name: string; channel: ShareChannel
 };
 
 /**
- * Honest sharing: we only ever say an image was *saved* or a share sheet was
- * *opened*. Browsers can't post to Instagram/Snapchat/TikTok directly, so those
- * use an export-and-upload guide.
+ * One-tap sharing like NGL: on phones, Instagram / Snapchat / TikTok hand the image
+ * straight to the phone's share menu (where those apps are listed) and copy the link
+ * for the link sticker. WhatsApp, X, Facebook and Messages open directly with the link.
+ * Computers have no share menu, so there Snapchat opens its web share page and the
+ * others fall back to a save-and-upload guide. We never claim something was posted.
  */
 export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, caption, target, answerId, title = "Share", description, copyLabel = "Copy link" }: ShareSheetProps) {
   const toast = useToast();
@@ -109,6 +111,26 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, c
     setGuide(g);
   }
 
+  /** Must run straight from the tap: the share menu only opens inside the user gesture. */
+  async function toApp(app: StoryApp) {
+    const name = GUIDES[app].name;
+    if (file && fileShare) {
+      const r = await shareImageToApp(file, stickerLink);
+      if (r === "shared") {
+        track(GUIDES[app].channel);
+        toast.show(`Link copied 📋 In ${name}, add it with the link sticker`, { tone: "success", durationMs: 7000 });
+        return;
+      }
+      if (r === "cancelled") return;
+    }
+    if (app === "snapchat") {
+      window.open(snapchatUrl(stickerLink), "_blank", "noopener,noreferrer");
+      track("snapchat_export");
+      return;
+    }
+    await exportFor(app);
+  }
+
   return (
     <Sheet open={open} onClose={() => { setGuide(null); onClose(); }} title={guide ? `Post to ${GUIDES[guide].name}` : title} description={guide ? undefined : description}>
       {guide ? (
@@ -138,11 +160,12 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, c
           ) : null}
           <div className="grid grid-cols-4 gap-x-0.5 gap-y-3" role="group" aria-label="Share to">
             <SocialTile network="whatsapp" href={whatsappUrl(`${caption} ${link}`)} onClick={() => track("whatsapp")} testId="share-whatsapp" />
-            <SocialTile network="instagram" ariaLabel="Post to Instagram Stories" onClick={() => void exportFor("instagram")} testId="share-instagram" />
-            <SocialTile network="snapchat" ariaLabel="Post to Snapchat" onClick={() => void exportFor("snapchat")} testId="share-snapchat" />
-            <SocialTile network="tiktok" ariaLabel="Post to TikTok" onClick={() => void exportFor("tiktok")} testId="share-tiktok" />
+            <SocialTile network="instagram" ariaLabel="Share to Instagram Stories" onClick={() => void toApp("instagram")} testId="share-instagram" />
+            <SocialTile network="snapchat" ariaLabel="Share to Snapchat" onClick={() => void toApp("snapchat")} testId="share-snapchat" />
+            <SocialTile network="tiktok" ariaLabel="Share to TikTok" onClick={() => void toApp("tiktok")} testId="share-tiktok" />
             <SocialTile network="x" label="X" ariaLabel="Post on X" href={xUrl(caption, link)} onClick={() => track("x")} testId="share-x" />
             <SocialTile network="facebook" href={facebookUrl(link)} onClick={() => track("facebook")} testId="share-facebook" />
+            <ActionTile icon={<MessageSquare className="size-6" />} label="Messages" href={smsUrl(`${caption} ${link}`)} testId="share-sms" />
             <ActionTile icon={<Download className="size-6" />} label="Save image" onClick={() => save()} testId="share-download" />
           </div>
           <button type="button" onClick={copyLink} data-testid="share-copy" className="flex min-h-12 w-full items-center gap-3 rounded-2xl border-2 border-line px-4 text-left hover:border-ink/40">

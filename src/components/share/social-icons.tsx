@@ -77,13 +77,23 @@ export function SocialTile({ network, label, ariaLabel, href, onClick, testId, s
 }
 
 /** Same footprint as SocialTile, for non-brand actions (save, copy, more). */
-export function ActionTile({ icon, label, onClick, testId, className }: { icon: React.ReactNode; label: string; onClick: () => void; testId?: string; className?: string }) {
-  return (
-    <button type="button" onClick={onClick} data-testid={testId} className={cn(tileClass, className)}>
+type ActionTileProps = { icon: React.ReactNode; label: string; testId?: string; className?: string } & (
+  | { onClick: () => void; href?: undefined }
+  | { href: string; onClick?: () => void }
+);
+
+/** A non-brand share action (save, messages…). Renders a link when given `href`, else a button. */
+export function ActionTile({ icon, label, onClick, href, testId, className }: ActionTileProps) {
+  const inner = (
+    <>
       <span className="inline-flex size-[52px] shrink-0 items-center justify-center rounded-full bg-ink text-bg ring-2 ring-ink/10 transition-transform group-hover:-translate-y-0.5" aria-hidden="true">
         {icon}
       </span>
       <span className="line-clamp-2 w-full break-words">{label}</span>
-    </button>
+    </>
   );
+  if (href) {
+    return <a href={href} onClick={onClick} data-testid={testId} className={cn(tileClass, className)}>{inner}</a>;
+  }
+  return <button type="button" onClick={onClick} data-testid={testId} className={cn(tileClass, className)}>{inner}</button>;
 }

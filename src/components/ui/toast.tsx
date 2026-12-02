@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type Tone = "default" | "success" | "error";
@@ -30,12 +30,30 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [dismiss],
   );
   const api = useMemo(() => ({ show }), [show]);
+  const region = useRef<HTMLDivElement>(null);
+
+  // Open sheets (<dialog>) live in the browser's top layer, above any z-index. Showing the
+  // toast region as a popover puts it in the top layer too, and re-showing it on every new
+  // toast puts it above whatever sheet is open, so "Link copied" is never hidden.
+  useEffect(() => {
+    const el = region.current;
+    if (!el || typeof el.showPopover !== "function") return;
+    try {
+      if (el.matches(":popover-open")) el.hidePopover();
+      if (toasts.length > 0) el.showPopover();
+    } catch {
+      /* popover unsupported or element detached: the fixed z-index fallback still applies */
+    }
+  }, [toasts]);
+
   return (
     <ToastContext.Provider value={api}>
       {children}
       <div
+        ref={region}
+        popover="manual"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 top-auto z-[60] m-0 flex h-auto w-auto flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0 px-4"
         style={{ bottom: "calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px)" }}
       >
         {toasts.map((t) => (

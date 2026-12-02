@@ -79,6 +79,30 @@ export function facebookUrl(url: string): string {
   return `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
 }
 
+/** Snapchat's documented web share link (opens Snapchat for Web with the link attached). */
+export function snapchatUrl(url: string): string {
+  return `https://www.snapchat.com/share?link=${encodeURIComponent(url)}`;
+}
+
+/** Opens the phone's texting app with the message filled in (works on iOS and Android). */
+export function smsUrl(text: string): string {
+  return `sms:?&body=${encodeURIComponent(text)}`;
+}
+
+export type StoryApp = "instagram" | "snapchat" | "tiktok";
+
+/**
+ * One-tap share to a story app, the way NGL does it on the web: the link goes to the
+ * clipboard (for the link sticker) and the image goes straight to the phone's share menu,
+ * where Instagram Stories, Snapchat and TikTok are listed. Call it directly from the tap
+ * handler with nothing awaited before it, or iOS refuses to open the share menu.
+ */
+export function shareImageToApp(file: File, link: string): Promise<"shared" | "cancelled" | "unsupported"> {
+  void copyText(link);
+  if (!canShareFiles(file)) return Promise.resolve("unsupported");
+  return nativeShare({ files: [file] });
+}
+
 export function haptic(pattern: number | number[] = 12): void {
   try {
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(pattern);

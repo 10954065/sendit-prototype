@@ -1,13 +1,14 @@
 "use client";
 
-import { Check, Copy, RefreshCw, Share2 } from "lucide-react";
+import { Check, Copy, MessageSquare, RefreshCw, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useClientValue } from "@/lib/use-client-value";
-import { SocialTile } from "./social-icons";
+import { ActionTile, SocialTile } from "./social-icons";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
-import { canNativeShare, copyText, facebookUrl, haptic, nativeShare, trackShare, whatsappUrl, xUrl } from "@/lib/share";
+import { canNativeShare, copyText, facebookUrl, haptic, nativeShare, shareImageToApp, smsUrl, snapchatUrl, trackShare, whatsappUrl, xUrl, type StoryApp } from "@/lib/share";
+import { canvasToBlob, renderPromptCard } from "@/lib/story-card/render";
 import { publicAppUrl } from "@/lib/utils";
 
 interface LinkCardProps {
@@ -29,6 +30,25 @@ export function LinkCard({ username, shortCode, prompt, autoOpenShare, allowRege
   const shortLink = code ? `${base}/s/${code}` : link;
   const shareText = `${prompt} 👀
 Reply anonymously on Lowkie:`;
+  // A story image of the prompt, prepared quietly on phones so story apps are one tap away.
+  const [storyFile, setStoryFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (!native) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      renderPromptCard({ text: prompt, themeId: "gradient", link: shortLink.replace(/^https?:\/\//, ""), label: `@${username}` })
+        .then(canvasToBlob)
+        .then((blob) => {
+          if (!cancelled) setStoryFile(new File([blob], "lowkie-link.png", { type: "image/png" }));
+        })
+        .catch(() => undefined);
+    }, 600);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [native, prompt, shortLink, username]);
 
   useEffect(() => {
     if (autoOpenShare && canNativeShare()) void share();
@@ -64,6 +84,35 @@ Reply anonymously on Lowkie:`;
     }
   }
 
+  const APP_NAMES: Record<StoryApp, string> = { instagram: "Instagram", snapchat: "Snapchat", tiktok: "TikTok" };
+
+  /** One tap, like NGL: image to the share menu (or the link itself), link copied for the sticker. */
+  async function toApp(app: StoryApp) {
+    const appLink = `${shortLink}?src=${app}`;
+    const { channel } = COPY_HINTS[app];
+    const done = () => {
+      haptic();
+      trackShare({ target: "link", channel });
+      toast.show(`Link copied 📋 In ${APP_NAMES[app]}, add it with the link sticker`, { tone: "success", durationMs: 7000 });
+    };
+    if (storyFile) {
+      const r = await shareImageToApp(storyFile, appLink);
+      if (r === "shared") return done();
+      if (r === "cancelled") return;
+    } else if (native) {
+      void copyText(appLink);
+      const r = await nativeShare({ text: shareText, url: appLink });
+      if (r === "shared") return done();
+      if (r === "cancelled") return;
+    }
+    if (app === "snapchat") {
+      window.open(snapchatUrl(appLink), "_blank", "noopener,noreferrer");
+      trackShare({ target: "link", channel });
+      return;
+    }
+    await copyFor(app);
+  }
+
   async function share() {
     const r = await nativeShare({ title: "Send me an anonymous message", text: shareText, url: `${shortLink}?src=share` });
     if (r === "shared") trackShare({ target: "link", channel: "native" });
@@ -96,13 +145,14 @@ Reply anonymously on Lowkie:`;
         {native ? (
           <Button block variant="primary" onClick={share}><Share2 className="size-4" /> Share my link</Button>
         ) : null}
-        <div className="grid grid-cols-3 gap-x-1 gap-y-2 sm:grid-cols-6" role="group" aria-label="Share your link on">
+        <div className="grid grid-cols-4 gap-x-1 gap-y-2 sm:grid-cols-7" role="group" aria-label="Share your link on">
           <SocialTile network="whatsapp" href={whatsappUrl(`${shareText} ${shortLink}?src=whatsapp`)} onClick={() => trackShare({ target: "link", channel: "whatsapp" })} testId="link-whatsapp" />
-          <SocialTile network="instagram" ariaLabel="Copy link for Instagram" onClick={() => void copyFor("instagram")} testId="link-instagram" />
-          <SocialTile network="snapchat" ariaLabel="Copy link for Snapchat" onClick={() => void copyFor("snapchat")} testId="link-snapchat" />
-          <SocialTile network="tiktok" ariaLabel="Copy link for TikTok" onClick={() => void copyFor("tiktok")} testId="link-tiktok" />
+          <SocialTile network="instagram" ariaLabel="Share your link to Instagram" onClick={() => void toApp("instagram")} testId="link-instagram" />
+          <SocialTile network="snapchat" ariaLabel="Share your link to Snapchat" onClick={() => void toApp("snapchat")} testId="link-snapchat" />
+          <SocialTile network="tiktok" ariaLabel="Share your link to TikTok" onClick={() => void toApp("tiktok")} testId="link-tiktok" />
           <SocialTile network="x" ariaLabel="Post your link on X" href={xUrl(shareText, `${shortLink}?src=x`)} onClick={() => trackShare({ target: "link", channel: "x" })} testId="link-x" />
           <SocialTile network="facebook" href={facebookUrl(`${shortLink}?src=facebook`)} onClick={() => trackShare({ target: "link", channel: "facebook" })} testId="link-facebook" />
+          <ActionTile icon={<MessageSquare className="size-6" />} label="Messages" href={smsUrl(`${shareText} ${shortLink}?src=sms`)} testId="link-sms" />
         </div>
       </div>
       {code ? (

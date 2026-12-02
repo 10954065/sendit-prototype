@@ -1,6 +1,6 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { BASE, createAccount, grantRole, sendViaUi } from "./helpers";
+import { BASE, createAccount, grantRole, sendViaUi, stubNativeShare } from "./helpers";
 
 /** A real touch swipe through Chrome's input pipeline (fires touchstart/move/end like a finger). */
 async function swipe(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, steps = 8) {
@@ -123,5 +123,45 @@ test("admin on a phone: slide-in sidebar opens from the menu or an edge swipe an
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0);
   }
+  await ctx.close();
+});
+
+test("one-tap sharing like NGL: story apps get the image via the phone's share menu, link copied", async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices["Pixel 7"], baseURL: BASE, permissions: ["clipboard-read", "clipboard-write"] });
+  await stubNativeShare(ctx);
+  const owner = await createAccount(ctx.request, "share");
+  const page = await ctx.newPage();
+  const shares = () => page.evaluate(() => (window as unknown as { __shares: Array<{ files?: Array<{ name: string; type: string; size: number }>; text?: string; url?: string }> }).__shares);
+  let downloads = 0;
+  page.on("download", () => downloads++);
+
+  // Post share sheet: Instagram opens the share menu with the story image, no download, no guide.
+  await page.goto("/home");
+  await page.getByTestId("post-input").fill("rate my fit 1 to 10 👀");
+  await page.getByTestId("post-create").click();
+  await expect(page.getByTestId("share-instagram")).toBeVisible();
+  await page.getByTestId("share-instagram").click();
+  await expect.poll(async () => (await shares()).length).toBe(1);
+  const [shared] = await shares();
+  expect(shared?.files?.[0]?.type).toBe("image/png");
+  expect(shared?.files?.[0]?.size).toBeGreaterThan(10_000);
+  await expect(page.getByText(/Link copied 📋 In Instagram Stories, add it with the link sticker/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Post to Instagram Stories" })).toHaveCount(0);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/p\/[a-z0-9]+$/);
+  await expect(page.getByTestId("share-sms")).toHaveAttribute("href", /^sms:\?&body=.*%2Fp%2F/);
+  expect(downloads).toBe(0);
+  await page.keyboard.press("Escape");
+
+  // Link card: Snapchat gets a story image of the send-page prompt, link (with source tag) copied.
+  await page.goto("/home");
+  await page.waitForTimeout(1500); // the story image is prepared in the background
+  await page.getByTestId("link-snapchat").click();
+  // The navigation above loaded a fresh page, so the recorded shares start over.
+  await expect.poll(async () => (await shares()).length).toBe(1);
+  const linkShare = (await shares())[0];
+  expect(linkShare?.files?.[0]?.name).toBe("lowkie-link.png");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/(s|send)/.+src=snapchat`));
+  await expect(page.getByTestId("link-sms")).toHaveAttribute("href", new RegExp(`^sms:.*${owner.username}|^sms:.*%2Fs%2F`));
+  expect(downloads).toBe(0);
   await ctx.close();
 });
