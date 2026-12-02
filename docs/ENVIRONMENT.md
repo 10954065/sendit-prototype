@@ -23,7 +23,7 @@ Copy `.env.example` to `.env.local` (Next.js) **and** `.env` (drizzle-kit and sc
 
 ## What you need to provide for production
 
-1. `DATABASE_URL`: create a Neon project in **AWS eu-west-2 (London)**, next to the Vercel `lhr1` functions region.
+1. `DATABASE_URL`: add Neon from the Vercel Marketplace (sets it automatically). Keep the functions region in `vercel.json` the same as the database region (live: Neon us-east-1 with `iad1`).
 2. `BETTER_AUTH_SECRET`, `HASH_SECRET`, `CRON_SECRET`: generate random values.
 3. `GROQ_API_KEY`: from console.groq.com.
 4. Optional: `RESEND_API_KEY` and `EMAIL_FROM`, so password reset works by email. **Strongly recommended for launch.**

@@ -2,11 +2,11 @@
 
 ## 1. Database: Neon
 
-1. Create a Neon project in region **AWS Europe (London) eu-west-2**. Ghana's traffic to Europe has good latency, and it pairs with Vercel `lhr1` (see `vercel.json`).
-2. Copy the **pooled** connection string as `DATABASE_URL`.
+1. Add Neon from the Vercel Marketplace (`vercel integration add neon`). It connects to the project and sets `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` automatically. The live database is in **AWS us-east-1**, so `vercel.json` pins functions to `iad1` right next to it: every page makes several queries, and keeping them in one region matters more than the user's distance to the server.
+2. The app uses the **pooled** `DATABASE_URL` at runtime; migrations use the direct `DATABASE_URL_UNPOOLED`.
 3. Apply migrations from your machine or CI:
    ```bash
-   DATABASE_URL="postgres://…-pooler…/neondb?sslmode=require" npm run db:migrate
+   DATABASE_URL="<DATABASE_URL_UNPOOLED value>" npm run db:migrate
    ```
    The migrations enable the `pg_trgm` extension (available on Neon) and install the privacy triggers.
 
@@ -14,7 +14,7 @@
 
 1. Import the GitHub repository into Vercel (framework: Next.js; build command `npm run build`, which also stamps the service worker).
 2. Set the environment variables (Production and Preview) listed in [ENVIRONMENT.md](ENVIRONMENT.md). Set `NEXT_PUBLIC_APP_URL` to the production domain; Preview deployments need their own value if you want working links there.
-3. Deploy. `vercel.json` pins functions to `lhr1` and registers the daily retention cron (`/api/cron/cleanup`, 03:00 UTC).
+3. Deploy. `vercel.json` pins functions to `iad1` (same region as the database) and registers the daily retention cron (`/api/cron/cleanup`, 03:00 UTC).
 4. Add the domain `lowkie.app`. HTTPS is automatic, and `.app` domains require HTTPS.
 
 ## 3. After the first deploy
