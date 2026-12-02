@@ -66,7 +66,7 @@ export function PostStudio({ username }: { username: string }) {
     const post = res.data;
     setCreated(post);
     try {
-      const canvas = await renderPromptCard({ text: post.text, themeId: theme, link: `${displayHost()}/p/${post.code}`, label });
+      const canvas = await renderPromptCard({ text: post.text, themeId: theme, link: `${displayHost()}/p/${post.code}`, label, watermark: displayHost() });
       setBlob(await canvasToBlob(canvas));
       setShareOpen(true);
     } catch (e) {
@@ -110,7 +110,7 @@ export function PostStudio({ username }: { username: string }) {
         {text.trim() ? (
           <div className="mt-5 space-y-4">
             <ThemePicker value={theme} onChange={(t) => { setTheme(t); setCreated(null); }} />
-            <PromptCanvas input={{ text: text.trim(), themeId: theme, link: created ? `${displayHost()}/p/${created.code}` : previewLink, label }} />
+            <PromptCanvas input={{ text: text.trim(), themeId: theme, link: created ? `${displayHost()}/p/${created.code}` : previewLink, label, watermark: displayHost() }} />
           </div>
         ) : null}
 

@@ -27,7 +27,8 @@ export function nonce(): string {
   return randomUUID().replace(/-/g, "");
 }
 
-export async function send(recipient: { id: string; username: string }, overrides: Partial<SendMessageArgs> = {}) {
+/** Sends and returns the raw result (messageId is null when silently dropped). */
+export async function sendRaw(recipient: { id: string; username: string }, overrides: Partial<SendMessageArgs> = {}) {
   return sendMessage({
     username: recipient.username,
     body: `hello ${nonce()}`,
@@ -40,6 +41,13 @@ export async function send(recipient: { id: string; username: string }, override
     senderUserId: null,
     ...overrides,
   });
+}
+
+/** Sends and asserts delivery (most tests expect the message to land). */
+export async function send(recipient: { id: string; username: string }, overrides: Partial<SendMessageArgs> = {}) {
+  const r = await sendRaw(recipient, overrides);
+  if (!r.messageId) throw new Error("message was dropped (blocked sender)");
+  return { messageId: r.messageId, duplicate: r.duplicate };
 }
 
 /** Clears counters/settings between tests so limits and toggles don't leak across cases. */

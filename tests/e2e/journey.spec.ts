@@ -196,7 +196,7 @@ test("25. report a message and resolve it as staff", async () => {
   expect(status.rows[0]?.status).toBe("removed");
 });
 
-test("26. block a guest sender; they can no longer send", async () => {
+test("26. block a guest sender; their messages are silently dropped", async () => {
   const page = alicePage;
   await page.goto("/inbox");
   await page.getByTestId("inbox-item").filter({ hasText: guestMessageText }).click();
@@ -205,8 +205,11 @@ test("26. block a guest sender; they can no longer send", async () => {
   await expect(page.getByText("Blocked.")).toBeVisible();
 
   const gp = await guest.newPage();
-  await sendViaUi(gp, aliceUsername, `after block ${uid("b")}`);
-  await expect(gp.getByTestId("send-error")).toContainText("isn't accepting messages from you");
+  const dropped = `after block ${uid("b")}`;
+  await sendViaUi(gp, aliceUsername, dropped);
+  // No "you are blocked" signal (that would leak who shares a network), but nothing is delivered.
+  await expect(gp.getByTestId("send-success")).toBeVisible();
+  expect((await db.query("SELECT 1 FROM messages WHERE body = $1", [dropped])).rows).toHaveLength(0);
   // Registered senders on the same network are not collaterally blocked.
   const bp = await bob.newPage();
   await sendViaUi(bp, aliceUsername, `bob after block ${uid("c")}`);

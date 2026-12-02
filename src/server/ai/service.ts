@@ -8,6 +8,7 @@ import { aiUsageLogs } from "@/server/db/schema";
 import { serverEnv } from "@/server/env";
 import { log } from "@/server/log";
 import { getSettings } from "@/server/services/settings";
+import { hit, scaled } from "@/server/services/rate-limit";
 import { CURATED_QUESTIONS, CURATED_STARTERS } from "./fallbacks";
 import { AiError, chatJson, DEFAULT_MODEL, DEFAULT_MODERATION_MODEL, estimateCostUsd, type ChatJsonRequest } from "./groq";
 import { MODERATION_PROMPT, QUESTION_PROMPT, REPLY_PROMPT, STARTER_PROMPT } from "./prompts";
@@ -163,6 +164,10 @@ export interface ModerationVerdict {
 /** AI-assisted classification. Returns null when AI is unavailable (heuristics still apply). */
 export async function moderateText(text: string): Promise<ModerationVerdict | null> {
   try {
+    // Public endpoints trigger this, so it shares a global per-minute budget; over budget,
+    // callers fall back to the free heuristics.
+    const budget = await hit(scaled({ name: "ai:moderation", limit: 120, windowSeconds: 60 }), "global");
+    if (!budget.allowed) return null;
     const model = await resolveModel("moderation");
     const out = await run("moderation", null, "moderation", { system: MODERATION_PROMPT.system, user: MODERATION_PROMPT.user(text), maxTokens: 400, temperature: 0 }, moderationSchema);
     const type = (MESSAGE_CATEGORIES as readonly string[]).includes(out.messageType ?? "") ? (out.messageType as MessageCategory) : null;

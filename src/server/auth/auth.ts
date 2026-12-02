@@ -10,6 +10,7 @@ import { account, profiles, rateLimit, session, user, verification } from "@/ser
 import { sendEmail } from "@/server/email";
 import { appUrl, isEmailConfigured, serverEnv } from "@/server/env";
 import { getSettings } from "@/server/services/settings";
+import { log } from "@/server/log";
 
 function authRateMultiplier(): number {
   const m = Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1);
@@ -18,6 +19,9 @@ function authRateMultiplier(): number {
 
 function createAuth() {
   const env = serverEnv();
+  if (env.NODE_ENV === "production" && !isEmailConfigured()) {
+    log.warn("auth.email_not_configured", { impact: "email verification and password-reset emails are disabled; set RESEND_API_KEY before launch" });
+  }
   const m = authRateMultiplier();
   return betterAuth({
     appName: APP_NAME,

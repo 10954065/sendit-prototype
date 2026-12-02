@@ -47,3 +47,18 @@ Email security@lowkie.app (set this mailbox up before launch). Please don't test
 - Consider a managed bot challenge (for example Vercel BotID or Cloudflare Turnstile) on `/send` if abuse grows.
 - Add Web Push only with contextual permission prompts.
 - Set up error monitoring and alerting (for example Sentry) and log drains, and review the audit logs regularly.
+
+## Second review (fixed)
+
+| Finding | Fix |
+|---|---|
+| Admin pages relied only on the layout for the role check (partial RSC requests can skip layouts) | Every admin page calls `requirePageRole()` itself |
+| A removed or held message stayed visible inside public answers that quote it | Removing or holding a message also removes those answers |
+| Unlimited visit writes from reloading a send page | Per-network rate limit, and one visit per visitor, page and day |
+| Public endpoints could trigger unlimited AI moderation calls | Global per-minute AI moderation budget, with heuristics as the fallback |
+| A "blocked" response let a recipient probe whether a guest shares their network | Messages from blocked senders are silently dropped: the sender sees the normal success screen, and nothing is stored |
+| Posts couldn't be reported, and public profile text wasn't screened | Posts are reportable (removing one closes it), and abusive post text, bios and prompts are refused |
+| Avatars of suspended or banned users were still served, with one-year caching | Only active accounts' avatars are served, with daily caching |
+| Data export included internal referral and moderation-note fields | Removed from the export |
+| Sign-up confirmed whether an email was registered | Generic message. Set `RESEND_API_KEY` in production (a warning is logged if it's missing) |
+| Structured data includes user text | `safeJsonLd()` escapes `<`, `>` and `&`, which is unit-tested |

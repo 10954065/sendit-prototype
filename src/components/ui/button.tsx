@@ -13,7 +13,7 @@ const variants = {
 } as const;
 
 const sizes = {
-  sm: "h-10 px-4 text-sm gap-1.5 min-w-10",
+  sm: "h-11 px-4 text-sm gap-1.5 min-w-11",
   md: "h-12 px-5 text-[15px] gap-2 min-w-12",
   lg: "h-14 px-7 text-base gap-2.5 min-w-14",
   icon: "h-11 w-11 p-0",
@@ -37,7 +37,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex select-none items-center justify-center rounded-full font-bold transition-[transform,filter,opacity,background-color] duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55",
+        "inline-flex select-none items-center justify-center rounded-full font-bold transition-[transform,filter,opacity,background-color] duration-150 active:translate-y-px whitespace-nowrap disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-3 disabled:text-muted disabled:shadow-none disabled:brightness-100",
         variants[variant],
         sizes[size],
         block && "w-full",
@@ -53,7 +53,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 export function buttonClass(variant: keyof typeof variants = "primary", size: keyof typeof sizes = "md", extra?: string) {
   return cn(
-    "inline-flex select-none items-center justify-center rounded-full font-bold transition-[transform,filter,opacity,background-color] duration-150 active:translate-y-px",
+    "inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-bold transition-[transform,filter,opacity,background-color] duration-150 active:translate-y-px",
     variants[variant],
     sizes[size],
     extra,

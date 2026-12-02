@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { requirePageRole } from "@/server/auth/viewer";
 import { Bars, Stat } from "@/components/admin/stat";
 import { getDailySeries, getOverview } from "@/server/services/analytics";
 
 export const metadata = { title: "Overview" };
 
 export default async function AdminOverview() {
+  // Each page enforces its own role: layouts can be skipped by partial RSC requests.
+  await requirePageRole();
   const [o, series] = await Promise.all([getOverview(), getDailySeries(14)]);
   return (
     <div className="space-y-6">

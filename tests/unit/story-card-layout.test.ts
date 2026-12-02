@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePromptLayout, fitText, SAFE_BOTTOM, SAFE_TOP, SIDE_MARGIN, wrapText, type Measure } from "@/lib/story-card/layout";
+import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePromptLayout, fitText, WATERMARK_HEIGHT, SAFE_BOTTOM, SAFE_TOP, SIDE_MARGIN, wrapText, type Measure } from "@/lib/story-card/layout";
 import { getStoryTheme, STORY_THEME_IDS } from "@/lib/story-card/themes";
 
 // Deterministic fake: every character is 0.55em wide.
@@ -82,5 +82,23 @@ describe("computePromptLayout (post cards)", () => {
   });
   it("uses a big font for short posts", () => {
     expect(computePromptLayout("whats up guys", measure).prompt.fontSize).toBeGreaterThanOrEqual(80);
+  });
+});
+
+describe("watermark strip", () => {
+  it.each([["q", "a"], ["q ".repeat(400), "a ".repeat(500)]])("answer cards never overlap the watermark (%#)", (question, answer) => {
+    for (const showCta of [true, false]) {
+      const l = computeCardLayout({ question, answer, showCta, answerWeight: 800 }, measure);
+      const stripTop = SAFE_BOTTOM - WATERMARK_HEIGHT;
+      expect(l.answer.y + l.answer.height).toBeLessThanOrEqual(stripTop);
+      if (l.cta) expect(l.cta.y + l.cta.height).toBeLessThanOrEqual(stripTop);
+      expect(l.watermarkY).toBeGreaterThan(stripTop);
+      expect(l.watermarkY).toBeLessThan(SAFE_BOTTOM);
+    }
+  });
+  it("post cards never overlap the watermark", () => {
+    const l = computePromptLayout("w ".repeat(60), measure);
+    expect(l.cta.y + l.cta.height).toBeLessThanOrEqual(SAFE_BOTTOM - WATERMARK_HEIGHT);
+    expect(l.watermarkY).toBeLessThan(SAFE_BOTTOM);
   });
 });

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 interface ReportSheetProps {
   open: boolean;
   onClose: () => void;
-  targetType: "message" | "answer" | "profile";
+  targetType: "message" | "answer" | "profile" | "prompt";
   targetId: string;
   onReported?: () => void;
 }

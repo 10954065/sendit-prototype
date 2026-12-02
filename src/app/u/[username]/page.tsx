@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnswerFeed } from "@/components/answer/answer-feed";
 import { ReportButton } from "@/components/moderation/report-button";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ShareProfileButton } from "@/components/share/share-profile-button";
+import { publicAppUrl } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { getViewer } from "@/server/auth/viewer";
@@ -19,7 +21,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${p.displayName} (@${p.username})`,
     description: p.bio || p.prompt,
-    openGraph: { title: `${p.displayName} on Lowkie`, description: p.prompt, type: "profile" },
+    alternates: { canonical: `/u/${p.username}` },
+    openGraph: { title: `${p.displayName} on Lowkie`, description: p.prompt, type: "profile", url: `/u/${p.username}`, username: p.username },
     twitter: { card: "summary_large_image", title: `${p.displayName} on Lowkie`, description: p.prompt },
   };
 }
@@ -31,8 +34,24 @@ export default async function ProfilePage({ params }: Props) {
   const viewer = await getViewer();
   const isSelf = viewer?.user.id === profile.userId;
   const answers = profile.showPublicAnswers ? await listPublicAnswers({ userId: profile.userId, viewerId: viewer?.user.id ?? null }) : { items: [], nextCursor: null };
+  const base = publicAppUrl();
   return (
     <div className="space-y-6 py-6">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "ProfilePage",
+          url: `${base}/u/${profile.username}`,
+          mainEntity: {
+            "@type": "Person",
+            name: profile.displayName,
+            alternateName: `@${profile.username}`,
+            description: profile.bio || profile.prompt,
+            url: `${base}/u/${profile.username}`,
+            ...(avatarUrlFor(profile) ? { image: `${base}${avatarUrlFor(profile)}` } : {}),
+          },
+        }}
+      />
       <header className="flex flex-col items-center text-center">
         <Avatar src={avatarUrlFor(profile)} name={profile.displayName} size={104} className="shadow-pop" />
         <h1 className="mt-3 text-3xl font-extrabold">{profile.displayName}</h1>

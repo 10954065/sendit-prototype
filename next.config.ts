@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
-        source: "/api/:path*",
+        source: "/api/:path((?!og/|avatar/).*)",
         headers: [
           { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" },
           { key: "Cache-Control", value: "no-store" },

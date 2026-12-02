@@ -86,7 +86,7 @@ Reply anonymously on Lowkie:`;
         <h2 id="link-card-title" className="font-display text-xl font-extrabold">Your anonymous link</h2>
         <p className="text-sm font-medium opacity-80">Share it anywhere. People can message you without an account.</p>
         <div className="mt-4 flex items-center gap-2 rounded-2xl border-2 border-ink bg-cream p-1.5 pl-4">
-          <span data-testid="my-link" className="min-w-0 flex-1 truncate font-bold">{link.replace(/^https?:\/\//, "")}</span>
+          <span data-testid="my-link" className="min-w-0 flex-1 break-all text-sm font-bold leading-snug sm:text-base">{link.replace(/^https?:\/\//, "")}</span>
           <Button size="sm" variant="dark" onClick={copy} aria-label="Copy link">
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? "Copied" : "Copy"}
           </Button>

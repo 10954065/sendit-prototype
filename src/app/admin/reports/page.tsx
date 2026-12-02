@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requirePageRole } from "@/server/auth/viewer";
 import { listReports } from "@/server/services/moderation";
 import { cn, timeAgo } from "@/lib/utils";
 
@@ -7,6 +8,8 @@ export const metadata = { title: "Reports" };
 const STATUSES = ["open", "actioned", "dismissed"] as const;
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  // Each page enforces its own role: layouts can be skipped by partial RSC requests.
+  await requirePageRole();
   const { status: raw } = await searchParams;
   const status = (STATUSES as readonly string[]).includes(raw ?? "") ? (raw as (typeof STATUSES)[number]) : "open";
   const reports = await listReports(status);

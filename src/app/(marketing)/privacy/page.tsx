@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Prose } from "@/components/marketing/prose";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = { title: "Privacy Policy", alternates: { canonical: "/privacy" } };
 
 export default function PrivacyPage() {
   return (

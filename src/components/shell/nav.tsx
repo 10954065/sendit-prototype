@@ -44,7 +44,7 @@ export function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 aria-label={n > 0 ? `${label}, ${n} new` : label}
-                className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-bold transition-colors", active ? "text-ink" : "text-muted")}
+                className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-bold transition-colors", active ? "text-ink" : "text-ink/70")}
               >
                 <span className={cn("relative inline-flex h-8 w-12 items-center justify-center rounded-full transition-colors", active && "bg-lime text-[#16121F]")}>
                   <Icon className="size-[22px]" strokeWidth={active ? 2.6 : 2} aria-hidden="true" />
@@ -66,7 +66,8 @@ export function SideNav({ isStaff }: { isStaff: boolean }) {
   const counts = useCounts();
   const items = [...ITEMS, { href: "/settings", label: "Settings", icon: Settings, badge: null }, ...(isStaff ? [{ href: "/admin", label: "Admin", icon: Shield, badge: null }] : [])];
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r-2 border-ink/10 px-4 py-6 lg:flex">
+    <div className="hidden shrink-0 border-r-2 border-ink/10 lg:block">
+    <aside className="sticky top-0 flex h-dvh w-64 flex-col px-4 py-6">
       <Link href="/home" className="mb-8 px-3" aria-label="Lowkie home">
         <Logo size={36} />
       </Link>
@@ -93,5 +94,6 @@ export function SideNav({ isStaff }: { isStaff: boolean }) {
       </nav>
       <p className="mt-auto px-4 text-xs text-muted">Say it lowkie. Answer it loud.</p>
     </aside>
+    </div>
   );
 }

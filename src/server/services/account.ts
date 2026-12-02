@@ -9,7 +9,7 @@ export async function exportAccountData(userId: string) {
   const db = getDb();
   const [u, profile, received, myAnswers, myNotifications, consents] = await Promise.all([
     db.query.user.findFirst({ where: eq(user.id, userId), columns: { id: true, name: true, email: true, emailVerified: true, createdAt: true } }),
-    db.query.profiles.findFirst({ where: eq(profiles.userId, userId), columns: { avatar: false } }),
+    db.query.profiles.findFirst({ where: eq(profiles.userId, userId), columns: { avatar: false, referredBy: false, statusReason: false } }),
     db.select({ id: messages.id, body: messages.body, createdAt: messages.createdAt, readAt: messages.readAt, category: messages.category }).from(messages).where(eq(messages.recipientId, userId)).orderBy(desc(messages.createdAt)),
     db.select().from(answers).where(eq(answers.userId, userId)).orderBy(desc(answers.createdAt)),
     db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt)).limit(500),

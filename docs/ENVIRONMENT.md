@@ -17,6 +17,8 @@ Copy `.env.example` to `.env.local` (Next.js) **and** `.env` (drizzle-kit and sc
 | `CRON_SECRET` | ✅ prod | server | Vercel Cron sends `Authorization: Bearer $CRON_SECRET` to `/api/cron/cleanup` |
 | `DATABASE_POOL_MAX` | optional | server | pg pool size per instance (default 5) |
 | `RATE_LIMIT_MULTIPLIER` | optional | server | Scales every rate limit (tests use 50). Leave it unset in production. |
+| `GOOGLE_SITE_VERIFICATION` | optional | server | Google Search Console verification token (adds the meta tag) |
+| `BING_SITE_VERIFICATION` | optional | server | Bing Webmaster Tools token |
 | `NEXT_DIST_DIR` | optional | build | Build output directory (E2E uses `.next-e2e`) |
 
 ## What you need to provide for production

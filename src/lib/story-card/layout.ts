@@ -10,6 +10,11 @@ export const SAFE_TOP = 250;
 export const SAFE_BOTTOM = 1680;
 export const SIDE_MARGIN = 90;
 
+/** Permanent Lowkie watermark strip at the bottom of every card (inside the safe area). */
+export const WATERMARK_HEIGHT = 72;
+export const WATERMARK_Y = SAFE_BOTTOM - WATERMARK_HEIGHT / 2;
+const CONTENT_BOTTOM = SAFE_BOTTOM - WATERMARK_HEIGHT;
+
 export type Measure = (text: string, fontSize: number, weight: number) => number;
 
 export interface FitOptions {
@@ -114,7 +119,7 @@ export interface CardLayout {
   question: FittedText;
   answer: FittedText & { y: number };
   cta: (Rect & { titleY: number; linkY: number }) | null;
-  footerY: number;
+  watermarkY: number;
 }
 
 export interface CardContent {
@@ -129,10 +134,10 @@ export function computeCardLayout(content: CardContent, measure: Measure): CardL
   const padding = 56;
   const labelBlock = 64;
   const ctaHeight = content.showCta ? 190 : 0;
-  const ctaTop = SAFE_BOTTOM - ctaHeight;
+  const ctaTop = CONTENT_BOTTOM - ctaHeight;
 
   const regionTop = SAFE_TOP + 150; // below the brand header
-  const regionBottom = (content.showCta ? ctaTop : SAFE_BOTTOM) - 70;
+  const regionBottom = (content.showCta ? ctaTop : CONTENT_BOTTOM) - 70;
   const regionHeight = regionBottom - regionTop;
   const gap = 72;
 
@@ -168,7 +173,7 @@ export function computeCardLayout(content: CardContent, measure: Measure): CardL
     cta: content.showCta
       ? { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 }
       : null,
-    footerY: SAFE_BOTTOM - 40,
+    watermarkY: WATERMARK_Y,
   };
 }
 
@@ -179,6 +184,7 @@ export interface PromptCardLayout {
   prompt: FittedText;
   replyBox: Rect;
   cta: Rect & { titleY: number; linkY: number };
+  watermarkY: number;
 }
 
 export function computePromptLayout(text: string, measure: Measure): PromptCardLayout {
@@ -188,7 +194,7 @@ export function computePromptLayout(text: string, measure: Measure): PromptCardL
   const replyGap = 44;
   const replyHeight = 112;
   const ctaHeight = 190;
-  const ctaTop = SAFE_BOTTOM - ctaHeight;
+  const ctaTop = CONTENT_BOTTOM - ctaHeight;
   const regionTop = SAFE_TOP + 150;
   const regionBottom = ctaTop - 70;
   const prompt = fitText(
@@ -205,5 +211,6 @@ export function computePromptLayout(text: string, measure: Measure): PromptCardL
     prompt,
     replyBox: { x: SIDE_MARGIN + padding, y: textY + prompt.height + replyGap, width: contentWidth - padding * 2, height: replyHeight },
     cta: { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 },
+    watermarkY: WATERMARK_Y,
   };
 }

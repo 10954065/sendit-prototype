@@ -109,7 +109,7 @@ export function SendForm({ username, displayName, composeToken, registered, sour
   const remaining = LIMITS.messageMax - body.length;
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
-      <div className="rounded-[2rem] border-2 border-ink bg-surface p-2 shadow-pop focus-within:ring-4 focus-within:ring-lime/60">
+      <div className="rounded-[2rem] border-2 border-ink bg-surface p-2 shadow-pop focus-within:ring-2 focus-within:ring-ring/60">
         <label htmlFor="message" className="sr-only">Your anonymous message to {displayName}</label>
         <textarea
           id="message"

@@ -54,7 +54,7 @@ export const notificationPreferences = pgTable("notification_preferences", {
 });
 
 // Moderation
-export const reportTarget = pgEnum("report_target", ["message", "answer", "profile"]);
+export const reportTarget = pgEnum("report_target", ["message", "answer", "profile", "prompt"]);
 export const reportReason = pgEnum("report_reason", [
   "harassment",
   "threat",

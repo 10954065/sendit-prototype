@@ -42,7 +42,8 @@ export function RegisterForm() {
     });
     setLoading(false);
     if (error) {
-      setFormError(error.status === 422 || error.code === "USER_ALREADY_EXISTS" ? "An account with this email already exists. Try logging in." : error.message ?? "Couldn't create your account.");
+      // Deliberately generic: don't confirm whether an email is registered.
+      setFormError(error.status === 422 || error.code === "USER_ALREADY_EXISTS" ? "We couldn't create an account with those details. If you already have one, log in or reset your password." : error.message ?? "Couldn't create your account.");
       return;
     }
     // If email verification is required there is no session yet.

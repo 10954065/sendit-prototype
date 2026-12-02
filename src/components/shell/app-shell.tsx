@@ -25,7 +25,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         <SideNav isStaff={Boolean(viewer.role)} />
         <div className="min-w-0 flex-1">
           {viewer.profile.status === "suspended" ? <SuspendedBanner /> : null}
-          <main className="mx-auto w-full max-w-2xl px-safe pb-nav pt-safe lg:pb-12">{children}</main>
+          <main className="mx-auto w-full max-w-2xl px-safe pb-nav pt-safe lg:max-w-3xl lg:px-10 lg:pb-12">{children}</main>
         </div>
       </div>
       <BottomNav />

@@ -48,3 +48,15 @@ npm run icons     # logo, icons, favicon, OG image, wordmark paths
 # manifest screenshots (needs a running instance and a demo account):
 BASE_URL=http://localhost:3000 SHOT_EMAIL=… SHOT_PASSWORD=… SHOT_USERNAME=… SHOT_SEED=1 node scripts/capture-screenshots.mjs
 ```
+
+## Share watermark, link previews and SEO
+
+- **Watermark.** Every exported answer card and post card has a permanent bottom strip (inside the area social apps don't cover) with the Lowkie mark, the domain (`lowkie.app` in production) and "get your own anonymous link". It stays even when the user turns off the "Send me an anonymous message" call to action, so anyone who sees the image on WhatsApp, Instagram, Snapchat or TikTok knows where it came from.
+- **Link previews.** Profiles, send links, `/s/` short links, `/p/` post links and public answers all produce 1200×630 preview images showing the domain. The images are CDN-cacheable.
+- **SEO.**
+  - Canonical URLs on every public page.
+  - JSON-LD: Organization, WebSite and WebApplication on the landing page, ProfilePage on profiles, QAPage on public answers.
+  - A dynamic `sitemap.xml` (fixed pages, public profiles with public answers, public answers).
+  - A `robots.txt` that blocks private areas but lets preview crawlers reach images.
+  - `noindex, follow` on thin send pages.
+  - Optional `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`. After launch, submit `https://lowkie.app/sitemap.xml` in Google Search Console and Bing Webmaster Tools.

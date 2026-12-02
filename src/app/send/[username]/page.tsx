@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { LogoMark } from "@/components/brand/logo";
+import { ReportButton } from "@/components/moderation/report-button";
 import { SendForm } from "@/components/send/send-form";
 import { PublicHeader } from "@/components/shell/public-chrome";
 import { Avatar } from "@/components/ui/avatar";
@@ -29,6 +30,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   }
   const title = `Send @${p.username} an anonymous message`;
   return {
+    alternates: { canonical: `/send/${p.username}` },
+    robots: { index: false, follow: true },
     title,
     description: `${p.prompt} · ${p.displayName} is on Lowkie. They'll never know it was you.`,
     openGraph: { title, description: p.prompt, images: [{ url: `/u/${p.username}/opengraph-image`, width: 1200, height: 630 }] },
@@ -81,6 +84,7 @@ export default async function SendPage({ params, searchParams }: Props) {
         ) : (
           <SendForm username={profile.username} displayName={profile.displayName} composeToken={issueComposeToken(profile.userId)} registered={registered} source={source} promptCode={activePost?.code ?? null} />
         )}
+        {activePost && !isSelf ? <div className="mt-4 flex justify-center"><ReportButton targetType="prompt" targetId={activePost.id} label="Report this post" /></div> : null}
         <p className="mt-8 text-center text-sm text-muted">
           Want your own? <Link href={`/register?ref=${profile.username}`} className="font-bold text-ink underline">Get your Lowkie link</Link>
         </p>

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Bot, EyeOff, Flag, Link2, Megaphone, Share2, ShieldCheck, Smartphone, Sparkles, UserX } from "lucide-react";
 import { HeroPhone } from "@/components/marketing/hero-phone";
+import { JsonLd } from "@/components/seo/json-ld";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
+import { publicAppUrl } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/button";
 import { STORY_THEMES } from "@/lib/story-card/themes";
 import { getViewer } from "@/server/auth/viewer";
@@ -21,8 +24,25 @@ const SAFETY = [
 export default async function LandingPage() {
   const viewer = await getViewer();
   const primary = viewer?.profile ? { href: "/home", label: "Open your inbox" } : { href: "/register", label: "Get your free link" };
+  const base = publicAppUrl();
   return (
     <>
+      <JsonLd
+        data={[
+          { "@context": "https://schema.org", "@type": "Organization", name: APP_NAME, url: base, logo: `${base}/icons/icon-512.png` },
+          { "@context": "https://schema.org", "@type": "WebSite", name: APP_NAME, url: base, description: APP_DESCRIPTION, inLanguage: "en" },
+          {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            name: APP_NAME,
+            url: base,
+            description: APP_DESCRIPTION,
+            applicationCategory: "SocialNetworkingApplication",
+            operatingSystem: "Any (installable web app: Android, iOS, desktop)",
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          },
+        ]}
+      />
       <section className="grain relative overflow-hidden">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-safe pb-16 pt-10 md:grid-cols-[1.1fr_0.9fr] md:pb-24 md:pt-16">
           <div>

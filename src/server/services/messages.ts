@@ -3,7 +3,7 @@ import { and, eq, gt, or, sql } from "drizzle-orm";
 import { CONSENT_VERSION, LIMITS } from "@/lib/constants";
 import { screenText, shouldBlur } from "@/lib/moderation/heuristics";
 import { getDb } from "@/server/db";
-import { blocks, messageConsentRecords, messagePrivateSenders, messages, referralEvents } from "@/server/db/schema";
+import { answers, blocks, messageConsentRecords, messagePrivateSenders, messages, referralEvents } from "@/server/db/schema";
 import { ApiError } from "@/server/errors";
 import { hashIp, sha256, verifyComposeToken } from "@/server/crypto";
 import { enforce, RULES, scaled } from "./rate-limit";
@@ -35,7 +35,8 @@ export interface SendMessageArgs {
 }
 
 export interface SendMessageResult {
-  messageId: string;
+  /** Null when the message was silently dropped (blocked sender). */
+  messageId: string | null;
   duplicate: boolean;
 }
 
@@ -110,7 +111,9 @@ export async function sendMessage(args: SendMessageArgs): Promise<SendMessageRes
     ),
     columns: { id: true },
   });
-  if (blocked) throw new ApiError(403, "blocked", "This person isn't accepting messages from you.");
+  // Silently drop: answering "blocked" would let a recipient probe whether a
+  // sender shares their network (guest blocks are network-based).
+  if (blocked) return { messageId: null, duplicate: false };
 
   // Idempotency: a retry of the same submission (same nonce, recipient and sender)
   // returns the original message; a nonce reused by anyone else is rejected.
@@ -189,6 +192,10 @@ export async function applyModerationVerdict(
   verdict: { severity: "none" | "low" | "medium" | "high"; categories: string[]; messageType: string | null },
 ): Promise<{ held: boolean }> {
   const held = verdict.severity === "high";
+  if (held) {
+    // Never leave held content publicly quoted in an answer.
+    await getDb().update(answers).set({ status: "removed" }).where(eq(answers.messageId, messageId));
+  }
   const flags = verdict.categories.length ? verdict.categories : null;
   await getDb()
     .update(messages)

@@ -1,12 +1,14 @@
 import "server-only";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, gt, ne, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { LIMITS } from "@/lib/constants";
 import { normalizeUsername, usernameProblem } from "@/lib/validation";
 import { getDb } from "@/server/db";
 import { anonymousLinks, notificationPreferences, profiles, profileVisits, referralEvents } from "@/server/db/schema";
 import { ApiError } from "@/server/errors";
-import { dailyVisitorHash, randomCode } from "@/server/crypto";
+import { dailyVisitorHash, hashIp, randomCode } from "@/server/crypto";
+import { screenText } from "@/lib/moderation/heuristics";
+import { hit, scaled } from "./rate-limit";
 
 export type ProfileRow = typeof profiles.$inferSelect;
 
@@ -82,6 +84,7 @@ export interface OnboardingInput {
 }
 
 export async function completeOnboarding(userId: string, input: OnboardingInput): Promise<ProfileRow> {
+  assertPublicTextAllowed(input.displayName, input.bio);
   const db = getDb();
   const existing = await db.query.profiles.findFirst({ where: eq(profiles.userId, userId) });
   if (existing?.onboardedAt) throw new ApiError(409, "already_onboarded", "Your profile is already set up.");
@@ -128,7 +131,19 @@ export interface ProfilePatch {
   showPublicAnswers?: boolean;
 }
 
+/** Public profile text appears in link previews, so it must pass the same screening as messages. */
+export function assertPublicTextAllowed(...texts: Array<string | undefined>): void {
+  for (const t of texts) {
+    if (!t) continue;
+    const { severity } = screenText(t);
+    if (severity === "medium" || severity === "high") {
+      throw new ApiError(422, "content_not_allowed", "That goes against our community guidelines. Try something kinder.");
+    }
+  }
+}
+
 export async function updateProfile(userId: string, patch: ProfilePatch): Promise<ProfileRow> {
+  assertPublicTextAllowed(patch.displayName, patch.bio, patch.prompt);
   if (patch.username && !(await isUsernameAvailable(patch.username, userId))) {
     throw new ApiError(409, "username_taken", "That username is taken.");
   }
@@ -194,7 +209,7 @@ export async function getAvatar(userId: string): Promise<{ bytes: Buffer; mime: 
     where: eq(profiles.userId, userId),
     columns: { avatar: true, avatarMime: true, status: true },
   });
-  if (!row?.avatar || !row.avatarMime || row.status === "banned") return null;
+  if (!row?.avatar || !row.avatarMime || row.status !== "active") return null;
   return { bytes: row.avatar, mime: row.avatarMime };
 }
 
@@ -252,10 +267,24 @@ export async function recordProfileVisit(args: {
   source: string | null;
 }): Promise<void> {
   const db = getDb();
+  const visitorHash = dailyVisitorHash(args.ip, args.userAgent);
+  // Bounded writes: per-network rate limit, then one row per visitor/page/day.
+  const budget = await hit(scaled({ name: "visit:ip", limit: 30, windowSeconds: 60 }), hashIp(args.ip));
+  if (!budget.allowed) return;
+  const seen = await db.query.profileVisits.findFirst({
+    where: and(
+      eq(profileVisits.profileUserId, args.profileUserId),
+      eq(profileVisits.page, args.page),
+      eq(profileVisits.visitorHash, visitorHash),
+      gt(profileVisits.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000)),
+    ),
+    columns: { id: true },
+  });
+  if (seen) return;
   await db.insert(profileVisits).values({
     profileUserId: args.profileUserId,
     page: args.page,
-    visitorHash: dailyVisitorHash(args.ip, args.userAgent),
+    visitorHash,
     source: sanitizeSource(args.source),
   });
   if (args.page === "send") {

@@ -3,14 +3,14 @@ import { and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import {
   adminRoles, answers, appeals, messageConsentRecords, messagePrivateSenders, messages, moderationActions,
-  profiles, reports, session, user,
+  profiles, prompts, reports, session, user,
 } from "@/server/db/schema";
 import { ApiError, forbidden, notFound } from "@/server/errors";
 import type { AdminRole } from "@/server/auth/viewer";
 import { audit } from "./audit";
 import { notify } from "./notifications";
 
-type ReportTarget = "message" | "answer" | "profile";
+type ReportTarget = "message" | "answer" | "profile" | "prompt";
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 /** Resolves the reported content and checks the reporter is allowed to see it. */
@@ -26,6 +26,11 @@ async function resolveTarget(targetType: ReportTarget, targetId: string, reporte
     const a = isUuid(targetId) ? await db.query.answers.findFirst({ where: eq(answers.id, targetId) }) : undefined;
     if (!a || (a.visibility !== "public" && a.userId !== reporterId)) throw notFound("Answer");
     return { ownerId: a.userId, snapshot: `Q: ${a.questionSnapshot}\nA: ${a.body}` };
+  }
+  if (targetType === "prompt") {
+    const post = isUuid(targetId) ? await db.query.prompts.findFirst({ where: eq(prompts.id, targetId) }) : undefined;
+    if (!post) throw notFound("Post");
+    return { ownerId: post.userId, snapshot: `Post: ${post.text}` };
   }
   const p = await db.query.profiles.findFirst({ where: eq(profiles.userId, targetId) });
   if (!p) throw notFound("Profile");
@@ -131,6 +136,10 @@ export async function resolveReport(
       const status = decision.content === "restore" ? "visible" : decision.content === "hide" ? "held" : "removed";
       if (report.targetType === "message") {
         await tx.update(messages).set({ status }).where(eq(messages.id, report.targetId));
+        // Public answers quote the message text, so they follow its fate.
+        await tx.update(answers).set({ status: status === "visible" ? "visible" : "removed" }).where(eq(answers.messageId, report.targetId));
+      } else if (report.targetType === "prompt") {
+        await tx.update(prompts).set({ active: status === "visible" }).where(eq(prompts.id, report.targetId));
       } else if (report.targetType === "answer") {
         await tx.update(answers).set({ status: status === "visible" ? "visible" : "removed" }).where(eq(answers.id, report.targetId));
       }

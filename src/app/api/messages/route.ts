@@ -23,7 +23,8 @@ export const POST = route(async (req) => {
     senderUserId: viewer?.profile ? viewer.user.id : null,
     senderSuspended: viewer?.profile?.status === "suspended",
   });
-  if (!result.duplicate) after(() => moderateDeliveredMessage(result.messageId, input.body));
+  const deliveredId = result.messageId;
+  if (!result.duplicate && deliveredId) after(() => moderateDeliveredMessage(deliveredId, input.body));
   // Deliberately returns nothing about the recipient or sender.
   return ok({ delivered: true }, { status: result.duplicate ? 200 : 201 });
 });

@@ -4,7 +4,12 @@ import { PageHeader } from "@/components/shell/page-header";
 import { getViewer } from "@/server/auth/viewer";
 import { listPublicAnswers } from "@/server/services/answers";
 
-export const metadata: Metadata = { title: "Discover", description: "The best anonymous questions and the answers people posted loud." };
+export const metadata: Metadata = {
+  title: "Discover anonymous questions & answers",
+  description: "The best anonymous questions and the answers people posted loud.",
+  alternates: { canonical: "/answers" },
+  openGraph: { title: "Discover on Lowkie", description: "The best anonymous questions and the answers people posted loud.", url: "/answers" },
+};
 
 export default async function DiscoverPage() {
   const viewer = await getViewer();

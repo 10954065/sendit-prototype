@@ -56,7 +56,7 @@ export function QuestionStudio({ username, onPick }: { username: string; /** Whe
       <p className="mt-1 text-sm text-muted">Get fresh questions and prompts to share with your link.</p>
       <div className="mt-4 inline-flex rounded-full border-2 border-line p-1" role="tablist" aria-label="Idea type">
         {(["questions", "starters"] as const).map((m) => (
-          <button key={m} role="tab" aria-selected={mode === m} type="button" onClick={() => { setMode(m); setResult(null); }} className={`h-9 rounded-full px-4 text-sm font-bold ${mode === m ? "bg-ink text-bg" : ""}`}>
+          <button key={m} role="tab" aria-selected={mode === m} type="button" onClick={() => { setMode(m); setResult(null); }} className={`h-11 rounded-full px-4 text-sm font-bold ${mode === m ? "bg-ink text-bg" : ""}`}>
             {m === "questions" ? "Questions" : "Story prompts"}
           </button>
         ))}

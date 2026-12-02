@@ -1,4 +1,5 @@
 import { Bars, Stat } from "@/components/admin/stat";
+import { requirePageRole } from "@/server/auth/viewer";
 import { getBreakdowns, getDailySeries } from "@/server/services/analytics";
 
 export const metadata = { title: "Analytics" };
@@ -23,6 +24,8 @@ function Breakdown({ title, rows }: { title: string; rows: Array<{ label: string
 }
 
 export default async function AnalyticsPage() {
+  // Each page enforces its own role: layouts can be skipped by partial RSC requests.
+  await requirePageRole();
   const [series, b] = await Promise.all([getDailySeries(30), getBreakdowns()]);
   const retention = b.retention7d.cohort ? Math.round((b.retention7d.retained / b.retention7d.cohort) * 100) : 0;
   const pts = (k: "signups" | "messages" | "answers" | "shares" | "visits" | "aiCalls") => series.map((p) => ({ label: p.day.slice(5), value: p[k] }));

@@ -70,7 +70,7 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
     }
     setAnswerId(res.data.id);
     try {
-      const canvas = await renderStoryCard({ question, answer: text, themeId: theme, showCta, ctaLink });
+      const canvas = await renderStoryCard({ question, answer: text, themeId: theme, showCta, ctaLink, watermark: displayHost() });
       setBlob(await canvasToBlob(canvas));
       setShareOpen(true);
     } catch (e) {
@@ -132,7 +132,7 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
         <ThemePicker value={theme} onChange={setTheme} />
       </div>
 
-      <StoryCanvas input={{ question, answer: body.trim() || "Your answer goes here…", themeId: theme, showCta, ctaLink }} />
+      <StoryCanvas input={{ question, answer: body.trim() || "Your answer goes here…", themeId: theme, showCta, ctaLink, watermark: displayHost() }} />
 
       <div className="rounded-[1.5rem] border-2 border-line bg-surface px-4 py-2">
         <Switch checked={showCta} onChange={setShowCta} label="Add “Send me an anonymous message”" description={`Shows ${ctaLink} on the card`} />

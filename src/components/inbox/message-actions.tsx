@@ -46,7 +46,7 @@ export function MessageActions({ id, pinned, archived }: { id: string; pinned: b
     toast.show("Blocked. They can't send you messages anymore.", { tone: "success" });
   }
 
-  const item = "flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border-2 border-line px-3 text-sm font-bold hover:border-ink/40 disabled:opacity-50";
+  const item = "flex h-11 min-w-11 shrink-0 items-center whitespace-nowrap [&_svg]:shrink-0 justify-center gap-1.5 rounded-full border-2 border-line px-3 text-sm font-bold hover:border-ink/40 disabled:opacity-50";
   return (
     <>
       <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="toolbar" aria-label="Message actions">

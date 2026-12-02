@@ -4,7 +4,7 @@ import { Flag } from "lucide-react";
 import { useState } from "react";
 import { ReportSheet } from "./report-sheet";
 
-export function ReportButton({ targetType, targetId, label = "Report" }: { targetType: "answer" | "profile"; targetId: string; label?: string }) {
+export function ReportButton({ targetType, targetId, label = "Report" }: { targetType: "answer" | "profile" | "prompt"; targetId: string; label?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>

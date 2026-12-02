@@ -36,6 +36,13 @@
       "when": 1796226843533,
       "tag": "0004_share_target_prompt",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796245819198,
+      "tag": "0005_report_target_prompt",
+      "breakpoints": true
     }
   ]
 }

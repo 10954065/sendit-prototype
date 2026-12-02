@@ -56,7 +56,7 @@ export function LoginForm() {
       <Field label="Email">{(p) => <Input {...p} name="email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" />}</Field>
       <Field label="Password">{(p) => <PasswordInput {...p} name="password" autoComplete="current-password" />}</Field>
       <div className="flex justify-end">
-        <Link href="/forgot-password" className="text-sm font-bold underline underline-offset-2">Forgot password?</Link>
+        <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-2">Forgot password?</Link>
       </div>
       {error ? (
         <div role="alert" className="rounded-2xl bg-coral-soft p-3 text-sm font-semibold">

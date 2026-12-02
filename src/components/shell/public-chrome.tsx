@@ -15,8 +15,11 @@ export function PublicHeader({ signedIn = false }: { signedIn?: boolean }) {
             <Link href="/home" className={buttonClass("dark", "sm")}>Open app</Link>
           ) : (
             <>
-              <Link href="/login" className="inline-flex h-11 items-center rounded-full px-4 text-sm font-bold hover:bg-ink/5">Log in</Link>
-              <Link href="/register" className={buttonClass("primary", "sm")}>Get your link</Link>
+              <Link href="/login" className="inline-flex h-11 items-center rounded-full px-2.5 text-sm font-bold hover:bg-ink/5 sm:px-4">Log in</Link>
+              <Link href="/register" className={buttonClass("primary", "sm", "px-3 sm:px-4")}>
+                <span className="hidden min-[360px]:inline">Get your link</span>
+                <span className="min-[360px]:hidden">Join</span>
+              </Link>
             </>
           )}
         </nav>
@@ -31,13 +34,13 @@ export function PublicFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-safe py-10 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Logo size={30} />
-          <p className="mt-2 text-sm text-muted">Made with love in Accra 🇬🇭 for everyone, everywhere.</p>
+          <p className="mt-2 text-sm text-muted">Made with love in Accra, Ghana, for everyone, everywhere.</p>
         </div>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-          <Link href="/guidelines" className="hover:underline">Community guidelines</Link>
-          <Link href="/privacy" className="hover:underline">Privacy</Link>
-          <Link href="/terms" className="hover:underline">Terms</Link>
-          <Link href="/help" className="hover:underline">Help & safety</Link>
+          <Link href="/guidelines" className="inline-flex min-h-11 items-center hover:underline">Community guidelines</Link>
+          <Link href="/privacy" className="inline-flex min-h-11 items-center hover:underline">Privacy</Link>
+          <Link href="/terms" className="inline-flex min-h-11 items-center hover:underline">Terms</Link>
+          <Link href="/help" className="inline-flex min-h-11 items-center hover:underline">Help & safety</Link>
         </nav>
       </div>
     </footer>

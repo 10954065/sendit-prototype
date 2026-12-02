@@ -15,7 +15,7 @@ export function AdminTabs({ isAdmin }: { isAdmin: boolean }) {
     ...(isAdmin ? [{ href: "/admin/settings", label: "Settings" }, { href: "/admin/audit", label: "Audit log" }] : []),
   ];
   return (
-    <nav aria-label="Admin" className="scrollbar-none mx-auto flex max-w-6xl gap-1 overflow-x-auto px-safe pb-2">
+    <nav aria-label="Admin" className="mx-auto flex max-w-6xl flex-wrap gap-1 px-safe pb-2">
       {tabs.map((t) => {
         const active = t.href === "/admin" ? pathname === "/admin" : pathname.startsWith(t.href);
         return (

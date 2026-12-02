@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Prose } from "@/components/marketing/prose";
 
-export const metadata: Metadata = { title: "Help & Safety" };
+export const metadata: Metadata = { title: "Help & Safety", alternates: { canonical: "/help" } };
 
 const FAQ = [
   { q: "Can people see who sent a message?", a: "No. Recipients only see the message text and time. There is no paid reveal feature." },

@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { findActiveProfileByUsername } from "@/server/services/profiles";
+import { appUrl } from "@/server/env";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -19,6 +20,7 @@ export default async function Image({ params }: { params: Promise<{ username: st
           <div style={{ marginTop: 40, display: "flex", background: "#FF5B37", color: "#16121F", borderRadius: 999, padding: "18px 34px", fontSize: 32, fontWeight: 800, alignSelf: "flex-start" }}>
             Send anonymously on Lowkie →
           </div>
+          <div style={{ marginTop: 22, fontSize: 28, fontWeight: 700, color: "#FFF6EA", opacity: 0.75 }}>{new URL(appUrl()).host}{p ? `/send/${p.username}` : ""}</div>
         </div>
       </div>
     ),

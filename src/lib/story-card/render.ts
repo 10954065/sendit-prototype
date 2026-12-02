@@ -12,6 +12,8 @@ export interface StoryCardInput {
   showCta: boolean;
   /** e.g. "lowkie.app/send/ama" */
   ctaLink: string;
+  /** Domain shown in the permanent watermark, e.g. "lowkie.app". */
+  watermark: string;
 }
 
 interface Fonts {
@@ -217,6 +219,43 @@ function paintBrand(ctx: CanvasRenderingContext2D, theme: StoryTheme, y: number)
   ctx.restore();
 }
 
+/**
+ * Permanent watermark: tiny mark + domain + invitation, centred in the bottom strip.
+ * Shown on every exported card so viewers on any platform know where it came from.
+ */
+function paintWatermark(ctx: CanvasRenderingContext2D, theme: StoryTheme, fonts: Fonts, y: number, host: string): void {
+  const markSize = 40;
+  const gap = 14;
+  const domain = host;
+  const tail = "  ·  get your own anonymous link";
+  ctx.save();
+  ctx.textBaseline = "middle";
+  ctx.font = `800 30px ${fonts.body}`;
+  const domainWidth = ctx.measureText(domain).width;
+  ctx.font = `600 26px ${fonts.body}`;
+  const tailWidth = ctx.measureText(tail).width;
+  const total = markSize + gap + domainWidth + tailWidth;
+  let x = (CARD_WIDTH - total) / 2;
+  ctx.globalAlpha = 0.92;
+  ctx.translate(x, y - markSize / 2);
+  ctx.scale(markSize / MARK.size, markSize / MARK.size);
+  ctx.fillStyle = "#FF5B37";
+  roundRect(ctx, 0, 0, MARK.size, MARK.size, MARK.radius);
+  ctx.fill();
+  ctx.fillStyle = "#FFF6EA";
+  ctx.fill(new Path2D(MARK.bubble));
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  x += markSize + gap;
+  ctx.fillStyle = theme.brand.text;
+  ctx.textAlign = "left";
+  ctx.font = `800 30px ${fonts.body}`;
+  ctx.fillText(domain, x, y);
+  ctx.globalAlpha = 0.72;
+  ctx.font = `600 26px ${fonts.body}`;
+  ctx.fillText(tail, x + domainWidth, y);
+  ctx.restore();
+}
+
 function paintLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, lh: number, align: CanvasTextAlign): void {
   ctx.textAlign = align;
   ctx.textBaseline = "top";
@@ -291,6 +330,7 @@ export async function renderStoryCard(input: StoryCardInput, canvas?: HTMLCanvas
     ctx.font = `700 36px ${fonts.body}`;
     ctx.fillText(input.ctaLink, CARD_WIDTH / 2, c.linkY, c.width - 80);
   }
+  paintWatermark(ctx, theme, fonts, layout.watermarkY, input.watermark);
   return el;
 }
 
@@ -307,6 +347,8 @@ export interface PromptCardInput {
   link: string;
   /** e.g. "@ama asks" */
   label: string;
+  /** Domain shown in the permanent watermark, e.g. "lowkie.app". */
+  watermark: string;
 }
 
 /** Draws a shareable post card (1080×1920) inviting anonymous replies. */
@@ -379,5 +421,6 @@ export async function renderPromptCard(input: PromptCardInput, canvas?: HTMLCanv
   ctx.fillStyle = theme.cta.subtext;
   ctx.font = `700 38px ${fonts.body}`;
   ctx.fillText(input.link, CARD_WIDTH / 2, cta.linkY, cta.width - 80);
+  paintWatermark(ctx, theme, fonts, layout.watermarkY, input.watermark);
   return el;
 }

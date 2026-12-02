@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { findOpenPromptByCode } from "@/server/services/prompts";
 import { getStoryTheme } from "@/lib/story-card/themes";
+import { appUrl } from "@/server/env";
 
 /** Link-preview image for a post (WhatsApp, X, iMessage, Facebook unfurls). */
 export async function GET(_req: Request, ctx: { params: Promise<{ code: string }> }) {
@@ -19,8 +20,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ code: string }
         <div style={{ display: "flex", marginTop: 36, background: "#16121F", color: "#FFF6EA", borderRadius: 999, padding: "18px 36px", fontSize: 32, fontWeight: 800 }}>
           Reply anonymously on Lowkie 👀
         </div>
+        <div style={{ display: "flex", marginTop: 18, fontSize: 26, fontWeight: 700, color: theme.brand.text, opacity: 0.85 }}>{new URL(appUrl()).host}</div>
       </div>
     ),
-    { width: 1200, height: 630, headers: { "Cache-Control": "public, max-age=300" } },
+    { width: 1200, height: 630, headers: { "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=86400" } },
   );
 }

@@ -5,7 +5,7 @@ import { messageConsentRecords, messagePrivateSenders, messages } from "@/server
 import { applyInboxAction, blockSender, deleteInboxMessage, getInboxMessage, listInbox, unreadCount } from "@/server/services/inbox";
 import { issueComposeToken } from "@/server/crypto";
 import { updateSettings } from "@/server/services/settings";
-import { createUser, nonce, oldToken, resetVolatile, send } from "./helpers";
+import { createUser, nonce, oldToken, resetVolatile, send, sendRaw } from "./helpers";
 
 beforeEach(resetVolatile);
 
@@ -176,8 +176,10 @@ describe("inbox authorization & management", () => {
     const regMsg = await send(owner, { senderUserId: sender.id, ip: "8.8.8.8" });
     await blockSender(owner.id, guestMsg.messageId);
     await blockSender(owner.id, regMsg.messageId);
-    await expect(send(owner, { ip: "7.7.7.7" })).rejects.toMatchObject({ code: "blocked" });
-    await expect(send(owner, { senderUserId: sender.id, ip: "6.6.6.6" })).rejects.toMatchObject({ code: "blocked" });
+    // Blocked senders are silently dropped (no "you are blocked" signal) and nothing is stored.
+    await expect(sendRaw(owner, { ip: "7.7.7.7" })).resolves.toMatchObject({ messageId: null });
+    await expect(sendRaw(owner, { senderUserId: sender.id, ip: "6.6.6.6" })).resolves.toMatchObject({ messageId: null });
+    expect((await listInbox(owner.id, { filter: "all" })).items).toHaveLength(2);
     await expect(send(owner, { ip: "5.5.5.5" })).resolves.toBeTruthy();
     // A registered user on the same shared network as a blocked guest is NOT collaterally blocked.
     const neighbour = await createUser("neighbour");

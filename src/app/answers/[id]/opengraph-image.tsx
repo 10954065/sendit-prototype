@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getPublicAnswer } from "@/server/services/answers";
 import { getStoryTheme } from "@/lib/story-card/themes";
+import { appUrl } from "@/server/env";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -24,7 +25,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
         <div style={{ fontSize: 54, fontWeight: 800, color: theme.answer.text, marginTop: 36, lineHeight: 1.15 }}>{clip(a?.body ?? "Lowkie", 120)}</div>
         <div style={{ display: "flex", marginTop: "auto", fontSize: 28, fontWeight: 700, color: theme.brand.text }}>
-          {a ? `@${a.author.username} on Lowkie` : "Lowkie"}
+          {a ? `@${a.author.username} · ${new URL(appUrl()).host}` : new URL(appUrl()).host}
         </div>
       </div>
     ),

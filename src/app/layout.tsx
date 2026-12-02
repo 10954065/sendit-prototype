@@ -15,6 +15,17 @@ export const metadata: Metadata = {
   title: { default: `${APP_NAME} · ${APP_TAGLINE}`, template: `%s · ${APP_NAME}` },
   description: APP_DESCRIPTION,
   applicationName: APP_NAME,
+  keywords: ["anonymous messages", "anonymous questions", "ask me anything", "send anonymous message", "confession", "story questions", "Instagram story questions", "WhatsApp status questions", "Ghana", "Lowkie"],
+  authors: [{ name: APP_NAME }],
+  creator: APP_NAME,
+  publisher: APP_NAME,
+  category: "social",
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}),
+  },
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
   icons: {
@@ -29,6 +40,8 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
+    url: "/",
+    locale: "en_GB",
     siteName: APP_NAME,
     title: `${APP_NAME} · ${APP_TAGLINE}`,
     description: APP_DESCRIPTION,

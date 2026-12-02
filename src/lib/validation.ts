@@ -138,7 +138,7 @@ export const shareEventSchema = z.object({
 });
 
 export const reportSchema = z.object({
-  targetType: z.enum(["message", "answer", "profile"]),
+  targetType: z.enum(["message", "answer", "profile", "prompt"]),
   targetId: z.string().min(1).max(64),
   reason: z.enum(REPORT_REASONS.map((r) => r.value) as [string, ...string[]]),
   details: text(LIMITS.reportDetailsMax, 0).optional().default(""),

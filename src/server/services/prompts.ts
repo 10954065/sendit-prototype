@@ -4,6 +4,7 @@ import { getDb } from "@/server/db";
 import { profiles, prompts } from "@/server/db/schema";
 import { ApiError, notFound } from "@/server/errors";
 import { randomCode } from "@/server/crypto";
+import { assertPublicTextAllowed } from "./profiles";
 import { enforce, scaled } from "./rate-limit";
 
 export type PromptRow = typeof prompts.$inferSelect;
@@ -32,6 +33,7 @@ async function uniquePromptCode(): Promise<string> {
 }
 
 export async function createPrompt(userId: string, input: { text: string; theme: string }): Promise<PromptRow> {
+  assertPublicTextAllowed(input.text);
   await enforce(scaled(CREATE_RULE), userId, "You've created a lot of posts this hour. Try again later.");
   const code = await uniquePromptCode();
   const [row] = await getDb().insert(prompts).values({ userId, code, text: input.text, theme: input.theme }).returning();
