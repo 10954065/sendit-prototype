@@ -106,8 +106,10 @@ test("14 to 21. answer, theme, generate a 1080×1920 card, download, native shar
   const page = alicePage;
   await (await findMessage(page, guestMessageText)).click();
   await page.getByTestId("answer-input").fill("Waakye with extra shito, no debate 🔥");
-  await page.getByTestId("theme-dark").click();
-  await expect(page.getByTestId("theme-dark")).toHaveAttribute("aria-checked", "true");
+  // The message page has two style pickers (share-as-is and answer); use the answer one.
+  const answerStudio = page.locator("section#answer");
+  await answerStudio.getByTestId("theme-dark").click();
+  await expect(answerStudio.getByTestId("theme-dark")).toHaveAttribute("aria-checked", "true");
   await page.getByRole("radio", { name: /Public on profile/ }).click();
   await page.getByTestId("create-story").click();
 

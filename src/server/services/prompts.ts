@@ -109,3 +109,13 @@ export async function resolvePromptForRecipient(recipientId: string, code: strin
 export async function latestPrompts(userId: string, limit = 3) {
   return getDb().select().from(prompts).where(eq(prompts.userId, userId)).orderBy(desc(prompts.createdAt)).limit(limit);
 }
+
+/** The owner's own post link code for a reply's post (null if it was deleted). */
+export async function getOwnPromptLink(userId: string, promptId: string): Promise<{ code: string; active: boolean } | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(promptId)) return null;
+  const row = await getDb().query.prompts.findFirst({
+    where: and(eq(prompts.id, promptId), eq(prompts.userId, userId)),
+    columns: { code: true, active: true },
+  });
+  return row ?? null;
+}

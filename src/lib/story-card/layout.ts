@@ -264,3 +264,56 @@ export function coverCrop(srcW: number, srcH: number, boxW: number, boxH: number
   const sh = boxH / scale;
   return { sx: (srcW - sw) / 2, sy: (srcH - sh) * focusY, sw, sh };
 }
+
+// Reply cards: share an anonymous reply as-is (no answer needed), like a Spotify/Twitter
+// share. The reply is a "sticker" card the user can slide up or down over the background.
+export interface ReplyCardLayout {
+  card: Rect & { padding: number; labelY: number; promptY: number; replyY: number };
+  prompt: FittedText | null;
+  reply: FittedText;
+  /** Present only in "with my link" mode. */
+  cta: (Rect & { titleY: number; linkY: number }) | null;
+  watermarkY: number;
+}
+
+export interface ReplyLayoutInput {
+  /** The question or post the reply answers, if any. */
+  prompt: string | null;
+  reply: string;
+  withLink: boolean;
+  /** Where the sticker sits in the free space: 0 = top, 1 = bottom. */
+  position: number;
+}
+
+export const DEFAULT_REPLY_POSITION = 0.42;
+
+export function computeReplyLayout(input: ReplyLayoutInput, measure: Measure): ReplyCardLayout {
+  const contentWidth = CARD_WIDTH - SIDE_MARGIN * 2;
+  const padding = 60;
+  const labelBlock = 70;
+  const promptGap = 26;
+  const ctaHeight = 190;
+  const ctaTop = CONTENT_BOTTOM - ctaHeight;
+  const regionTop = SAFE_TOP + 20;
+  const regionBottom = input.withLink ? ctaTop - 50 : CONTENT_BOTTOM - 30;
+  const textWidth = contentWidth - padding * 2;
+  const prompt = input.prompt
+    ? fitText(input.prompt, { maxWidth: textWidth, maxHeight: 170, maxSize: 44, minSize: 30, lineHeight: 1.25, weight: 600, maxLines: 3 }, measure)
+    : null;
+  const promptBlock = prompt ? prompt.height + promptGap : 0;
+  const replyRoom = regionBottom - regionTop - padding * 2 - labelBlock - promptBlock;
+  const reply = fitText(input.reply, { maxWidth: textWidth, maxHeight: Math.min(760, replyRoom), maxSize: 84, minSize: 40, lineHeight: 1.18, weight: 800, maxLines: 12 }, measure);
+  const height = padding * 2 + labelBlock + promptBlock + reply.height;
+  const free = Math.max(0, regionBottom - regionTop - height);
+  const position = Math.min(1, Math.max(0, Number.isFinite(input.position) ? input.position : DEFAULT_REPLY_POSITION));
+  const y = Math.round(regionTop + free * position);
+  const labelY = y + padding;
+  const promptY = labelY + labelBlock;
+  return {
+    card: { x: SIDE_MARGIN, y, width: contentWidth, height, padding, labelY, promptY, replyY: promptY + promptBlock },
+    prompt,
+    reply,
+    cta: input.withLink ? { x: SIDE_MARGIN, y: ctaTop, width: contentWidth, height: ctaHeight, titleY: ctaTop + 52, linkY: ctaTop + 118 } : null,
+    watermarkY: WATERMARK_Y,
+  };
+}

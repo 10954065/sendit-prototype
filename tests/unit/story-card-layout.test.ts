@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePhotoPromptLayout, computePromptLayout, coverCrop, fitText, MIN_PHOTO_HEIGHT, WATERMARK_HEIGHT, SAFE_BOTTOM, SAFE_TOP, SIDE_MARGIN, wrapText, type Measure } from "@/lib/story-card/layout";
+import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePhotoPromptLayout, computeReplyLayout, computePromptLayout, coverCrop, fitText, MIN_PHOTO_HEIGHT, WATERMARK_HEIGHT, SAFE_BOTTOM, SAFE_TOP, SIDE_MARGIN, wrapText, type Measure } from "@/lib/story-card/layout";
 import { getStoryTheme, STORY_THEME_IDS } from "@/lib/story-card/themes";
 
 // Deterministic fake: every character is 0.55em wide.
@@ -136,5 +136,38 @@ describe("photo post cards", () => {
       expect(p.tint).toBeLessThanOrEqual(1);
       expect(Math.abs(p.tilt)).toBeLessThanOrEqual(4);
     }
+  });
+});
+
+describe("reply cards (share a reply without answering)", () => {
+  const cases = [
+    { prompt: "confession time 🤫 tell me your deepest secret", reply: "i still sleep with my childhood teddy bear 🧸" },
+    { prompt: null, reply: "your laugh is honestly contagious" },
+    { prompt: "w ".repeat(80), reply: "x ".repeat(400) },
+  ];
+
+  it.each(cases.flatMap((c) => [0, 0.42, 1].flatMap((position) => [true, false].map((withLink) => ({ ...c, position, withLink })))))(
+    "stays on screen and clear of the logo (%#)",
+    (input) => {
+      const l = computeReplyLayout(input, measure);
+      expect(l.card.y).toBeGreaterThanOrEqual(SAFE_TOP);
+      expect(l.card.y + l.card.height).toBeLessThanOrEqual(SAFE_BOTTOM - WATERMARK_HEIGHT);
+      expect(l.reply.lines.length).toBeGreaterThan(0);
+      if (input.withLink) {
+        expect(l.cta).not.toBeNull();
+        expect(l.card.y + l.card.height).toBeLessThanOrEqual(l.cta!.y);
+      } else {
+        expect(l.cta).toBeNull();
+      }
+      if (!input.prompt) expect(l.prompt).toBeNull();
+    },
+  );
+
+  it("dragging moves the sticker, top to bottom", () => {
+    const top = computeReplyLayout({ ...cases[0]!, withLink: false, position: 0 }, measure);
+    const bottom = computeReplyLayout({ ...cases[0]!, withLink: false, position: 1 }, measure);
+    expect(bottom.card.y).toBeGreaterThan(top.card.y + 300);
+    const clamped = computeReplyLayout({ ...cases[0]!, withLink: false, position: 7 }, measure);
+    expect(clamped.card.y).toBe(bottom.card.y);
   });
 });

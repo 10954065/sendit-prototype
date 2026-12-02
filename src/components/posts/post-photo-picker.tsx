@@ -17,8 +17,8 @@ export interface PostPhoto {
   previewUrl: string;
 }
 
-/** Owns the picked photo and its object URL lifecycle. */
-export function usePostPhoto(onError: (message: string) => void) {
+/** Owns the picked photo and its object URL lifecycle. `maxEdge` caps the decoded size. */
+export function usePostPhoto(onError: (message: string) => void, maxEdge: number = POST_PHOTO_EDGE) {
   const [photo, setPhoto] = useState<PostPhoto | null>(null);
   const [isPreparing, setIsPreparing] = useState(false);
 
@@ -31,7 +31,7 @@ export function usePostPhoto(onError: (message: string) => void) {
     try {
       const decoded = await decodePhoto(file);
       try {
-        const canvas = drawScaled(decoded, POST_PHOTO_EDGE, "fit");
+        const canvas = drawScaled(decoded, maxEdge, "fit");
         const blob = await encodeForUpload(canvas, 0.86);
         setPhoto({
           card: { source: canvas, width: canvas.width, height: canvas.height, key: `${file.name}:${file.size}:${file.lastModified}` },
@@ -46,7 +46,7 @@ export function usePostPhoto(onError: (message: string) => void) {
     } finally {
       setIsPreparing(false);
     }
-  }, [onError]);
+  }, [onError, maxEdge]);
 
   const clear = useCallback(() => setPhoto(null), []);
   return { photo, isPreparing, pick, clear };

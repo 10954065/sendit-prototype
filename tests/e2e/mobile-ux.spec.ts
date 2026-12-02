@@ -165,3 +165,49 @@ test("one-tap sharing like NGL: story apps get the image via the phone's share m
   expect(downloads).toBe(0);
   await ctx.close();
 });
+
+test("share a reply without answering: with link or reply only, over a camera photo", async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices["Pixel 7"], baseURL: BASE, permissions: ["clipboard-read", "clipboard-write"] });
+  await stubNativeShare(ctx);
+  await createAccount(ctx.request, "rshare");
+  const page = await ctx.newPage();
+  const post = await page.request.post("/api/prompts", { data: { text: "confession time 🤫 tell me your deepest secret", theme: "romantic" }, headers: { Origin: BASE } });
+  const code = ((await post.json()) as { data: { code: string } }).data.code;
+
+  const friend = await browser.newPage({ ...devices["Pixel 7"], baseURL: BASE });
+  await friend.goto(`/p/${code}`);
+  await friend.getByTestId("send-input").fill("i still sleep with my childhood teddy bear 🧸");
+  await friend.waitForTimeout(1600);
+  await friend.getByTestId("send-submit").click();
+  await expect(friend.getByTestId("send-success")).toBeVisible();
+  await friend.close();
+
+  await page.goto("/inbox");
+  await page.getByTestId("inbox-item").first().click();
+  const studio = page.getByTestId("reply-share-studio");
+  await expect(studio).toBeVisible();
+
+  // "With my link" (default): WhatsApp gets the post's own link.
+  await studio.getByTestId("reply-share").click();
+  await expect(page.getByTestId("share-whatsapp")).toHaveAttribute("href", new RegExp(`%2Fp%2F${code}`));
+  await page.locator("dialog[open]").getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+
+  // "Reply only" over a photo from the camera, then one tap to Instagram.
+  await studio.getByTestId("reply-mode-reply").click();
+  const photo = await sharp({ create: { width: 1200, height: 1600, channels: 3, background: { r: 20, g: 160, b: 120 } } }).jpeg().toBuffer();
+  await studio.getByTestId("reply-camera-input").setInputFiles({ name: "camera.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(studio.getByTestId("reply-photo-remove")).toBeVisible();
+  const box = (await studio.getByTestId("reply-preview").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.75, { steps: 5 });
+  await page.mouse.up();
+  await studio.getByTestId("reply-share").click();
+  await page.getByTestId("share-instagram").click();
+  const shares = await page.evaluate(() => (window as unknown as { __shares: Array<{ files?: Array<{ type: string; size: number }> }> }).__shares);
+  expect(shares.at(-1)?.files?.[0]?.type).toBe("image/png");
+  expect(shares.at(-1)?.files?.[0]?.size).toBeGreaterThan(50_000);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`/p/${code}`);
+  await ctx.close();
+});

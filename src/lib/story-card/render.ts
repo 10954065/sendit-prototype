@@ -24,19 +24,19 @@ export interface StoryCardInput {
   ctaLink: string;
 }
 
-interface Fonts {
+export interface Fonts {
   display: string;
   body: string;
 }
 
-function resolveFonts(): Fonts {
+export function resolveFonts(): Fonts {
   const styles = getComputedStyle(document.documentElement);
   const display = styles.getPropertyValue("--font-display").trim() || "system-ui";
   const body = styles.getPropertyValue("--font-body").trim() || "system-ui";
   return { display, body };
 }
 
-async function ensureFontsLoaded(fonts: Fonts): Promise<void> {
+export async function ensureFontsLoaded(fonts: Fonts): Promise<void> {
   if (!("fonts" in document)) return;
   await Promise.all([
     document.fonts.load(`800 64px ${fonts.display}`),
@@ -54,13 +54,13 @@ function seeded(seed: number): () => number {
   };
 }
 
-function hashString(input: string): number {
+export function hashString(input: string): number {
   let h = 2166136261;
   for (let i = 0; i < input.length; i++) h = Math.imul(h ^ input.charCodeAt(i), 16777619);
   return h >>> 0;
 }
 
-function paintBackground(ctx: CanvasRenderingContext2D, bg: Background): void {
+export function paintBackground(ctx: CanvasRenderingContext2D, bg: Background): void {
   if (bg.kind === "solid") {
     ctx.fillStyle = bg.color;
   } else if (bg.kind === "linear") {
@@ -89,7 +89,7 @@ function heartPath(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ctx.fill();
 }
 
-function paintDecorations(ctx: CanvasRenderingContext2D, theme: StoryTheme, seed: number): void {
+export function paintDecorations(ctx: CanvasRenderingContext2D, theme: StoryTheme, seed: number): void {
   const rand = seeded(seed);
   const colors = theme.decorationColors;
   const pick = () => colors[Math.floor(rand() * colors.length)] ?? "transparent";
@@ -178,7 +178,7 @@ function paintDecorations(ctx: CanvasRenderingContext2D, theme: StoryTheme, seed
   ctx.restore();
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number): void {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number): void {
   // arcTo misbehaves when the radius exceeds half the box; clamp to get true pills.
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));
   ctx.beginPath();
@@ -231,7 +231,7 @@ function paintBrand(ctx: CanvasRenderingContext2D, theme: StoryTheme, y: number)
  * Permanent watermark: just the Lowkie logo, small and quiet, centred in the bottom strip.
  * Shown on every exported card so viewers on any platform know where it came from.
  */
-function paintWatermark(ctx: CanvasRenderingContext2D, theme: StoryTheme, y: number): void {
+export function paintWatermark(ctx: CanvasRenderingContext2D, theme: StoryTheme, y: number, wordColor: string = theme.brand.text): void {
   const markSize = 44;
   const gap = 12;
   const wordHeight = 28;
@@ -250,12 +250,12 @@ function paintWatermark(ctx: CanvasRenderingContext2D, theme: StoryTheme, y: num
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.translate(x + markSize + gap, y - wordHeight / 2 + 1);
   ctx.scale(wordScale, wordScale);
-  ctx.fillStyle = theme.brand.text;
+  ctx.fillStyle = wordColor;
   ctx.fill(new Path2D(WORDMARK_PATH));
   ctx.restore();
 }
 
-function paintLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, lh: number, align: CanvasTextAlign): void {
+export function paintLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, lh: number, align: CanvasTextAlign): void {
   ctx.textAlign = align;
   ctx.textBaseline = "top";
   lines.forEach((line, i) => ctx.fillText(line, x, y + i * lh));

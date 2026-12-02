@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { AnswerStudio } from "@/components/answer/answer-studio";
 import { MessageActions } from "@/components/inbox/message-actions";
+import { ReplyShareStudio } from "@/components/inbox/reply-share-studio";
 import { SensitiveReveal } from "@/components/inbox/sensitive-reveal";
 import { PageHeader } from "@/components/shell/page-header";
 import { requirePageProfile } from "@/server/auth/viewer";
 import { getAnswerForMessage } from "@/server/services/answers";
 import { getInboxMessage, markRead } from "@/server/services/inbox";
+import { getOwnPromptLink } from "@/server/services/prompts";
+import { appUrl } from "@/server/env";
 import { ApiError } from "@/server/errors";
 import { notFound } from "next/navigation";
 import { timeAgo } from "@/lib/utils";
@@ -20,7 +23,12 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
     throw e;
   });
   if (!message.readAt) await markRead(viewer.user.id, id);
-  const answer = await getAnswerForMessage(viewer.user.id, id);
+  const [answer, post] = await Promise.all([
+    getAnswerForMessage(viewer.user.id, id),
+    message.promptId ? getOwnPromptLink(viewer.user.id, message.promptId) : Promise.resolve(null),
+  ]);
+  // Sharing a reply sends new people to the same post while it is open, else to your send link.
+  const shareLink = post?.active ? `${appUrl()}/p/${post.code}` : `${appUrl()}/send/${viewer.profile.username}`;
   const bubble = (
     <p data-testid="message-body" className="whitespace-pre-wrap break-words font-display text-2xl font-bold leading-snug sm:text-3xl">{message.body}</p>
   );
@@ -33,6 +41,9 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
         {message.sensitive ? <SensitiveReveal>{bubble}</SensitiveReveal> : bubble}
       </article>
       <MessageActions id={message.id} pinned={Boolean(message.pinnedAt)} archived={Boolean(message.archivedAt)} />
+      {message.sensitive ? null : (
+        <ReplyShareStudio messageId={message.id} reply={message.body} prompt={message.promptText} link={shareLink} target={post?.active ? "prompt" : "link"} />
+      )}
       {viewer.profile.status === "suspended" ? (
         <p className="rounded-2xl bg-coral-soft p-4 text-sm font-semibold">Answering is paused while your account is suspended.</p>
       ) : (
