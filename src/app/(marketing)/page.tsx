@@ -45,7 +45,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section aria-labelledby="how" className="border-y-2 border-ink bg-ink py-16 text-cream">
+      <section aria-labelledby="how" className="border-y-2 border-ink bg-spotlight py-16 text-cream">
         <div className="mx-auto max-w-6xl px-safe">
           <h2 id="how" className="text-4xl font-extrabold sm:text-5xl">How it works</h2>
           <ol className="mt-10 grid gap-4 md:grid-cols-3">

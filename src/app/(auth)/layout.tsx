@@ -4,7 +4,7 @@ import { LogoMark, Logo } from "@/components/brand/logo";
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-ink p-12 text-cream lg:flex lg:flex-col lg:justify-between">
+      <aside className="relative hidden overflow-hidden bg-spotlight p-12 text-cream lg:flex lg:flex-col lg:justify-between">
         <Link href="/" aria-label="Lowkie home" className="text-cream [&_svg]:fill-current">
           <Logo size={40} className="text-cream" />
         </Link>

@@ -93,7 +93,7 @@ export function SendForm({ username, displayName, composeToken, registered, sour
   if (status.kind === "sent") {
     return (
       <div className="rounded-[2rem] border-2 border-ink bg-lime p-6 text-center text-[#16121F] shadow-pop" role="status" data-testid="send-success">
-        <span className="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-ink text-lime"><Check className="size-7" strokeWidth={3} /></span>
+        <span className="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-[#16121F] text-lime"><Check className="size-7" strokeWidth={3} /></span>
         <h2 className="mt-4 font-display text-3xl font-extrabold">Sent lowkie!</h2>
         <p className="mt-1 font-medium">Your message is in {displayName}&apos;s inbox. They&apos;ll never know it was you{registered && consent === "reveal_eligible" ? ", unless a future reveal feature launches and your consent still applies" : ""}.</p>
         <div className="mt-6 grid gap-2">
