@@ -1,0 +1,1 @@
+ALTER TYPE "public"."share_target" ADD VALUE 'prompt';
