@@ -152,13 +152,30 @@ test("22. share a profile; public answer page renders with OG metadata", async (
   expect(og.headers()["content-type"]).toContain("image/png");
 });
 
-test("23 to 24. AI question generation and reply suggestions (via the server-side Groq integration)", async () => {
+test("23 to 24. on-device idea generator (no AI) and AI reply suggestions", async () => {
   const page = alicePage;
   await page.goto("/home");
+  // Ideas are generated on the device: no request reaches the AI endpoints.
+  const aiCalls: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/api/ai/questions") || r.url().includes("/api/ai/starters")) aiCalls.push(r.url()); });
+  await page.getByTestId("idea-topic").fill("afrobeats");
   await page.getByTestId("ai-generate").click();
   await expect(page.getByTestId("ai-results").locator("li")).toHaveCount(5);
-  await expect(page.getByTestId("ai-results")).toContainText("Mock question one?");
-  await expect(page.getByText("AI suggestions: edit before posting")).toBeVisible();
+  await expect(page.getByTestId("idea-heading")).toHaveText(/Ideas about afrobeats/i);
+  const first = await page.getByTestId("ai-results").locator("li p").allInnerTexts();
+  await page.getByTestId("ai-generate").click();
+  await expect(page.getByTestId("ai-results").locator("li p").first()).not.toHaveText(first[0]!);
+  const second = await page.getByTestId("ai-results").locator("li p").allInnerTexts();
+  expect(second.filter((s) => first.includes(s))).toHaveLength(0);
+  await page.getByTestId("idea-topic").fill("send nudes");
+  await page.getByTestId("ai-generate").click();
+  await expect(page.getByTestId("idea-error")).toBeVisible();
+  await page.getByTestId("idea-surprise").click();
+  await expect(page.getByTestId("ai-results").locator("li")).toHaveCount(5);
+  const idea = (await page.getByTestId("ai-results").locator("li p").first().innerText()).trim();
+  await page.getByTestId("ai-post-this").first().click();
+  await expect(page.getByTestId("post-input")).toHaveValue(idea);
+  expect(aiCalls).toEqual([]);
 
   await (await findMessage(page, "bob anonymous")).click();
   await page.getByTestId("ai-suggest").click();
@@ -167,7 +184,9 @@ test("23 to 24. AI question generation and reply suggestions (via the server-sid
   await page.getByTestId("answer-input").fill("Mock reply one 😌 but edited by me");
   await expect(page.getByTestId("answer-input")).toHaveValue(/edited by me/);
   const usage = await db.query<{ feature: string; status: string }>("SELECT feature, status FROM ai_usage_logs WHERE user_id = $1", [aliceId]);
-  expect(usage.rows).toEqual(expect.arrayContaining([{ feature: "questions", status: "ok" }, { feature: "reply", status: "ok" }]));
+  // Reply suggestions use AI; idea generation does not, so it never appears in the AI usage log.
+  expect(usage.rows).toEqual(expect.arrayContaining([{ feature: "reply", status: "ok" }]));
+  expect(usage.rows.some((r) => r.feature === "questions" || r.feature === "starters")).toBe(false);
 });
 
 test("25. report a message and resolve it as staff", async () => {

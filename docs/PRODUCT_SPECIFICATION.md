@@ -30,7 +30,8 @@ A fun, safe place for honest anonymous messages. Your answers become shareable s
 | Inbox | List, unread state, search, filters (unread, pinned, answered, archived, type, post), pin, archive, delete, report, block, live counts through polling |
 | Answers | Answer editor, AI reply assistant (8 styles), 8 story themes, live preview, PNG export, native file share, WhatsApp, X, Facebook, Instagram/Snapchat/TikTok export guides, public or private visibility |
 | Discover | Public answer feed, answer pages with OG images, reactions (4 kinds) |
-| AI (Groq) | Question generator (11 categories), post and story prompts, reply assistant, moderation assistance, message categorisation |
+| Idea generator (no AI) | On-device engine: type any topic (or pick one of 11 vibes, or Surprise me) and get 5 fresh, postable ideas per tap: questions, hot takes, this-or-that, rate me, confessions. Recognises 20 topic areas (music, football, food, fashion, school, love, social media, Detty December…), blocks unsafe topics, never repeats in a session, works offline. Code: `src/lib/ideas/` |
+| AI (Groq) | Reply assistant, moderation assistance, message categorisation. The old AI question endpoints remain but the app no longer calls them |
 | Notifications | In-app notifications (new message, reply to a post, reactions, moderation, account), preferences, app badge |
 | Safety | Heuristic and AI flagging, blurred sensitive messages, report queue, warn, suspend or ban, appeals, audit log, retention job |
 | Admin | Overview, reports, users, appeals, analytics, platform settings, roles, audit log, break-glass sender lookup |

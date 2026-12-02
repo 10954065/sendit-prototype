@@ -79,7 +79,7 @@ Common `POST /api/messages` errors: `404 not_found`, `403 not_accepting`/`blocke
 
 | Method & path | Auth | Body | Result |
 |---|---|---|---|
-| `POST /api/ai/questions` | user (30/h, plus a global cap) | `{ category }` | `{ items, source: "ai"\|"curated", notice? }` |
+| `POST /api/ai/questions` | user (30/h, plus a global cap) | `{ category }` | `{ items, source: "ai"\|"curated", notice? }`. Not used by the app: ideas are generated on the device by `src/lib/ideas/` |
 | `POST /api/ai/starters` | user | | same |
 | `POST /api/ai/reply` | user | `{ messageId, style, draft? }` | `{ suggestions }`; errors `503 ai_not_configured`, `502`, `429` |
 
