@@ -39,7 +39,7 @@ Reply anonymously on Lowkie:`;
       setCopied(true);
       haptic();
       trackShare({ target: "link", channel: "copy_link" });
-      toast.show("Link copied — paste it in your bio or story", { tone: "success" });
+      toast.show("Link copied! Paste it in your bio or story", { tone: "success" });
       window.setTimeout(() => setCopied(false), 2000);
     } else {
       toast.show("Couldn't copy. Long-press the link to copy it.", { tone: "error" });

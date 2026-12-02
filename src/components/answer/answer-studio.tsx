@@ -97,7 +97,7 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
           className="w-full resize-none rounded-[1.5rem] border-2 border-ink bg-surface p-4 text-lg font-semibold leading-snug focus:outline-none"
         />
         <div className="mt-1 flex justify-between text-xs text-muted">
-          <span>{aiAssisted ? "✨ Includes AI help — make it yours" : " "}</span>
+          <span>{aiAssisted ? "✨ Includes AI help. Make it yours!" : " "}</span>
           <span>{body.length}/{LIMITS.answerMax}</span>
         </div>
       </div>

@@ -1,7 +1,7 @@
 /**
  * Captures the PWA manifest screenshots from a running instance.
  * Usage: BASE_URL=http://localhost:3747 SHOT_EMAIL=... SHOT_PASSWORD=... SHOT_USERNAME=... node scripts/capture-screenshots.mjs
- * The account should exist and be onboarded (a demo account on a local/staging DB — never production user data).
+ * The account should exist and be onboarded (a demo account on a local/staging DB, never production user data).
  */
 import { chromium } from "@playwright/test";
 

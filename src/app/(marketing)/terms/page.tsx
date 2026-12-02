@@ -13,7 +13,7 @@ export default function TermsPage() {
       <h2>Your account</h2>
       <p>Keep your password safe. You&apos;re responsible for activity on your account. Don&apos;t impersonate others or create accounts to evade a suspension.</p>
       <h2>Your content</h2>
-      <p>You own what you write. You give Lowkie a limited licence to store, display and process it to run the service (for example, rendering your public answers and story cards). When you make an answer public, the anonymous question it responds to becomes public too — only publish questions you&apos;re comfortable sharing.</p>
+      <p>You own what you write. You give Lowkie a limited licence to store, display and process it to run the service (for example, rendering your public answers and story cards). When you make an answer public, the anonymous question it responds to becomes public too, so only publish questions you&apos;re comfortable sharing.</p>
       <h2>Acceptable use</h2>
       <p>Follow our <Link href="/guidelines">Community Guidelines</Link>. No harassment, threats, hate, sexual content involving minors, doxxing, spam, or attempts to unmask senders. We may remove content and suspend or ban accounts that break the rules. You can appeal decisions from Settings.</p>
       <h2>Anonymity</h2>

@@ -28,7 +28,7 @@ export function PostActions({ id, code, text, active }: { id: string; code: stri
     const res = await api(`/api/prompts/${id}`, { method: "PATCH", json: { active: !active } });
     setBusy(false);
     if (!res.ok) return toast.show(res.error?.message ?? "Couldn't update", { tone: "error" });
-    toast.show(active ? "Closed — the link stops taking replies" : "Reopened", { tone: "success" });
+    toast.show(active ? "Closed. The link stops taking replies" : "Reopened", { tone: "success" });
     router.refresh();
   }
   async function remove() {

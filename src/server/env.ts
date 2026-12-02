@@ -36,7 +36,7 @@ export function serverEnv(): ServerEnv {
   const parsed = serverEnvSchema.safeParse(emptyToUndefined(process.env));
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
-    throw new Error(`Invalid server environment — ${issues}`);
+    throw new Error(`Invalid server environment: ${issues}`);
   }
   cached = parsed.data;
   return cached;

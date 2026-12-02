@@ -14,10 +14,10 @@ import { normalizeUsername, onboardingSchema, usernameProblem } from "@/lib/vali
 type Availability = { state: "idle" | "checking" | "ok" | "bad"; message?: string };
 
 const PROBLEM_COPY = {
-  length: "Use 3–24 characters",
+  length: "Use 3 to 24 characters",
   format: "Letters, numbers, _ and . only",
   reserved: "That one's reserved",
-  taken: "Already taken — try another",
+  taken: "Already taken. Try another",
 } as const;
 
 function suggestUsername(name: string): string {
@@ -87,7 +87,7 @@ export function OnboardingFlow({ defaultName, referrer }: { defaultName: string;
         <div>
           <p className="text-sm font-extrabold uppercase tracking-wider text-coral-strong">You&apos;re in 🎉</p>
           <h1 className="mt-1 text-4xl font-extrabold">Your link is live</h1>
-          <p className="mt-2 text-muted">Drop it in your WhatsApp status, Instagram story or bio. Messages land in your inbox — totally anonymous.</p>
+          <p className="mt-2 text-muted">Drop it in your WhatsApp status, Instagram story or bio. Messages land in your inbox, totally anonymous.</p>
         </div>
         <LinkCard username={claimed} shortCode={null} prompt="Send me an anonymous message" />
         <Link href="/home" className={buttonClass("dark", "lg", "w-full")}>Go to my inbox</Link>
@@ -102,7 +102,7 @@ export function OnboardingFlow({ defaultName, referrer }: { defaultName: string;
         <h1 className="mt-1 text-4xl font-extrabold">Claim your username</h1>
         <p className="mt-2 text-muted">This becomes your link: <strong className="text-ink">/send/{normalizeUsername(username) || "you"}</strong></p>
       </div>
-      <Field label="Username" error={errors.username ?? (availability.state === "bad" ? availability.message : null)} hint={availability.state === "ok" ? "Available!" : "3–24 characters"}>
+      <Field label="Username" error={errors.username ?? (availability.state === "bad" ? availability.message : null)} hint={availability.state === "ok" ? "Available!" : "3 to 24 characters"}>
         {(p) => (
           <div className="relative">
             <AtSign className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />

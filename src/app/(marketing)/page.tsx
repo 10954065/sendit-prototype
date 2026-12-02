@@ -7,7 +7,7 @@ import { getViewer } from "@/server/auth/viewer";
 
 const STEPS = [
   { n: "01", title: "Grab your link", body: "Pick a username. Your anonymous link is ready in seconds.", icon: Link2, color: "bg-lime" },
-  { n: "02", title: "Post & share", body: "Post things like “confession time 🤫” — each post gets its own link and story card for WhatsApp, Instagram, Snapchat, TikTok and X.", icon: Share2, color: "bg-[#B9A6FF]" },
+  { n: "02", title: "Post & share", body: "Post things like “confession time 🤫”. Each post gets its own link and story card for WhatsApp, Instagram, Snapchat, TikTok and X.", icon: Share2, color: "bg-[#B9A6FF]" },
   { n: "03", title: "Answer it loud", body: "Turn the best messages into gorgeous story cards and post them back.", icon: Megaphone, color: "bg-coral" },
 ];
 
@@ -34,7 +34,7 @@ export default async function LandingPage() {
               <br />
               Answer it <span className="text-coral">loud.</span>
             </h1>
-            <p className="mt-5 max-w-md text-lg text-muted">Get honest, anonymous messages from friends, classmates and followers — then turn your favourite answers into stories everyone wants to reply to.</p>
+            <p className="mt-5 max-w-md text-lg text-muted">Get honest, anonymous messages from friends, classmates and followers, then turn your favourite answers into stories everyone wants to reply to.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href={primary.href} className={buttonClass("primary", "lg")}>{primary.label}</Link>
               <Link href="/answers" className={buttonClass("outline", "lg")}>See what people answer</Link>
@@ -84,13 +84,13 @@ export default async function LandingPage() {
           <div className="rounded-[2rem] border-2 border-ink bg-[#B9A6FF] p-8 text-[#16121F] shadow-pop">
             <Sparkles className="size-8" aria-hidden="true" />
             <h2 id="ai" className="mt-4 text-3xl font-extrabold sm:text-4xl">Never stuck for what to post</h2>
-            <p className="mt-3 text-lg font-medium">Fresh questions by vibe — crushes, school, deep talk, funny, challenges — plus a reply assistant that helps you answer funny, flirty, witty or savage (but kind). You always edit before posting.</p>
+            <p className="mt-3 text-lg font-medium">Fresh questions by vibe (crushes, school, deep talk, funny, challenges) plus a reply assistant that helps you answer funny, flirty, witty or savage (but kind). You always edit before posting.</p>
           </div>
           <div className="flex flex-col justify-between rounded-[2rem] border-2 border-ink bg-lime p-8 text-[#16121F] shadow-pop">
             <Smartphone className="size-8" aria-hidden="true" />
             <div>
               <h2 className="mt-4 text-3xl font-extrabold">Install it like an app</h2>
-              <p className="mt-2 font-medium">Add Lowkie to your home screen on Android or iPhone — full screen, one tap away, no app store.</p>
+              <p className="mt-2 font-medium">Add Lowkie to your home screen on Android or iPhone: full screen, one tap away, no app store.</p>
             </div>
           </div>
         </div>

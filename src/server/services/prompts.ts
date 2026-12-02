@@ -96,7 +96,7 @@ export async function resolvePromptForRecipient(recipientId: string, code: strin
   if (!CODE_PATTERN.test(code)) throw new ApiError(404, "post_not_found", "This post doesn't exist.");
   const row = await getDb().query.prompts.findFirst({ where: and(eq(prompts.code, code), eq(prompts.userId, recipientId)), columns: { id: true, text: true, active: true } });
   if (!row) throw new ApiError(404, "post_not_found", "This post doesn't exist.");
-  if (!row.active) throw new ApiError(410, "post_closed", "This post isn't taking replies anymore — but you can still send a message below.");
+  if (!row.active) throw new ApiError(410, "post_closed", "This post isn't taking replies anymore, but you can still send a message below.");
   return { id: row.id, text: row.text };
 }
 

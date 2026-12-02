@@ -6,11 +6,11 @@
 Browser / installed PWA
   │  HTML (SSR, nonce CSP)        JSON (fetch, same-origin)
   ▼                                ▼
-src/proxy.ts ── per-request CSP nonce, optimistic auth redirect
+src/proxy.ts: per-request CSP nonce, optimistic auth redirect
   │
 src/app/**  (Next.js App Router)
-  ├─ pages: server components that call services directly
-  └─ api/**/route.ts: thin handlers wrapped by route() in src/server/api.ts
+  ├ pages: server components that call services directly
+  └ api/**/route.ts: thin handlers wrapped by route() in src/server/api.ts
         (CSRF origin check · zod parsing · error envelope)
   │
 src/server/services/*   business logic (no HTTP, no React), unit- and integration-tested

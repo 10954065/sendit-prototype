@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Community Guidelines" };
 export default function GuidelinesPage() {
   return (
     <Prose title="Community Guidelines" updated="2 December 2026">
-      <p>Anonymity makes honesty easier — and cruelty easier too. Lowkie works when people use it to be kind, curious and real. Here&apos;s the deal:</p>
+      <p>Anonymity makes honesty easier, and cruelty easier too. Lowkie works when people use it to be kind, curious and real. Here&apos;s the deal:</p>
       <h2>✅ Do</h2>
       <ul>
         <li>Send compliments, honest questions, confessions and good-natured jokes.</li>

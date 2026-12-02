@@ -22,7 +22,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <div className="min-w-0 flex-1">
               <p className="font-bold">@{u.username} <span className="font-normal text-muted">· {u.displayName}</span></p>
               <p className="break-all text-sm text-muted">{u.email} {u.emailVerified ? "✔" : "(unverified)"} · joined {timeAgo(u.createdAt)}</p>
-              {u.status !== "active" ? <p className="text-sm font-bold text-danger">{u.status}{u.statusReason ? ` — ${u.statusReason}` : ""}</p> : null}
+              {u.status !== "active" ? <p className="text-sm font-bold text-danger">{u.status}{u.statusReason ? `: ${u.statusReason}` : ""}</p> : null}
             </div>
             {u.userId !== viewer.user.id ? <UserActions userId={u.userId} username={u.username} status={u.status} isAdmin={viewer.role === "admin"} /> : <span className="text-sm text-muted">You</span>}
           </li>

@@ -156,7 +156,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_DAYS * 86_400_000));
     } catch {
-      /* storage may be unavailable (private mode) — snooze for this session only */
+      /* storage may be unavailable (private mode); snooze for this session only */
     }
     setSnoozedNow(true);
   }, []);
@@ -180,7 +180,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     <PwaContext.Provider value={value}>
       {!online ? (
         <div role="status" className="fixed inset-x-0 top-0 z-[70] bg-ink pt-safe text-center text-sm font-bold text-bg">
-          <div className="px-4 py-2">You&apos;re offline — we&apos;ll reconnect automatically.</div>
+          <div className="px-4 py-2">You&apos;re offline. We&apos;ll reconnect automatically.</div>
         </div>
       ) : null}
       {children}

@@ -57,7 +57,7 @@ export function MessageRow({ item }: { item: InboxItemView }) {
         ) : null}
         {item.sensitive ? (
           <span className="mt-0.5 flex items-center gap-1.5 font-semibold text-muted">
-            <ShieldAlert className="size-4 shrink-0" aria-hidden="true" /> Possibly sensitive — tap to view
+            <ShieldAlert className="size-4 shrink-0" aria-hidden="true" /> Possibly sensitive. Tap to view
           </span>
         ) : (
           <span className={cn("mt-0.5 line-clamp-2 break-words text-[15px]", unread ? "font-bold" : "font-medium")}>{item.body}</span>

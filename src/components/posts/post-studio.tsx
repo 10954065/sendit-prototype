@@ -19,7 +19,7 @@ import { displayHost, publicAppUrl } from "@/lib/utils";
 const QUICK_POSTS = [
   "whats up guys 👋",
   "confession time 🤫 tell me your deepest secret",
-  "rate me 1–10. be honest 👀",
+  "rate me 1 to 10. be honest 👀",
   "ask me anything 💬",
   "who's your crush? I won't tell 😳",
   "tell me something you've never told me",
@@ -33,7 +33,7 @@ interface Created {
 
 /**
  * Create a post ("whats up guys", "confession time…"), get a link for that exact
- * post plus a story image, share it — replies land in the inbox tagged with it.
+ * post plus a story image, share it, and replies land in the inbox tagged with it.
  */
 export function PostStudio({ username }: { username: string }) {
   const toast = useToast();
@@ -70,7 +70,7 @@ export function PostStudio({ username }: { username: string }) {
       setBlob(await canvasToBlob(canvas));
       setShareOpen(true);
     } catch (e) {
-      toast.show(e instanceof Error ? e.message : "Couldn't create the image — your link still works.", { tone: "error" });
+      toast.show(e instanceof Error ? e.message : "Couldn't create the image, but your link still works.", { tone: "error" });
     } finally {
       setCreating(false);
     }
@@ -85,7 +85,7 @@ export function PostStudio({ username }: { username: string }) {
           <span className="inline-flex size-9 items-center justify-center rounded-full bg-coral text-[#16121F]"><Megaphone className="size-5" aria-hidden="true" /></span>
           <h2 id="post-title" className="font-display text-xl font-extrabold">Post something</h2>
         </div>
-        <p className="mt-1 text-sm text-muted">Ask your people anything. You get a link for this post — replies come back anonymously.</p>
+        <p className="mt-1 text-sm text-muted">Ask your people anything. You get a link for this post, and replies come back anonymously.</p>
 
         <label htmlFor="post-text" className="sr-only">Your post</label>
         <textarea
@@ -140,7 +140,7 @@ export function PostStudio({ username }: { username: string }) {
           filename={`lowkie-post-${created.code}.png`}
           target="prompt"
           title="Share your post"
-          description="Post the image to your story with the link — replies are anonymous."
+          description="Post the image to your story with the link. Replies are anonymous."
           link={postLink}
           stickerLink={postLink}
           caption={`${created.text} 👀 Reply anonymously:`}

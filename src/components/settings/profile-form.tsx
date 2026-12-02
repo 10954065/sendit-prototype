@@ -58,7 +58,7 @@ export function ProfileForm({ initial }: ProfileFormProps) {
         }}
       >
         <Field label="Display name" error={errors.displayName}>{(p) => <Input {...p} value={v.displayName} maxLength={LIMITS.displayNameMax} onChange={(e) => set("displayName", e.target.value)} />}</Field>
-        <Field label="Username" hint="Changing it changes your link — old shared links will stop working." error={errors.username}>
+        <Field label="Username" hint="Changing it changes your link, and old shared links will stop working." error={errors.username}>
           {(p) => <Input {...p} value={v.username} autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={24} onChange={(e) => set("username", e.target.value)} />}
         </Field>
         <Field label="Bio" hint={`${v.bio.length}/${LIMITS.bioMax}`} error={errors.bio}>{(p) => <Textarea {...p} rows={3} value={v.bio} maxLength={LIMITS.bioMax} onChange={(e) => set("bio", e.target.value)} />}</Field>

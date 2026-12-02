@@ -7,10 +7,10 @@ export const metadata: Metadata = { title: "Help & Safety" };
 const FAQ = [
   { q: "Can people see who sent a message?", a: "No. Recipients only see the message text and time. There is no paid reveal feature." },
   { q: "Do my friends need an account to message me?", a: "No. Anyone with your link can send a message without signing up." },
-  { q: "What's Reveal-Eligible?", a: "An optional choice for signed-in senders. Nothing is revealed today — it only records consent for a possible future feature, which would show just your public display name and username. Anonymous Forever is the default." },
+  { q: "What's Reveal-Eligible?", a: "An optional choice for signed-in senders. Nothing is revealed today. It only records consent for a possible future feature, which would show just your public display name and username. Anonymous Forever is the default." },
   { q: "How do I post my answer to Instagram or Snapchat?", a: "Answer a message, tap “Save & create story”, then choose Instagram or Snapchat. We save the image and copy your link; you post it from the app. Browsers can't post to those apps directly." },
   { q: "How do I install Lowkie?", a: "Android/desktop Chrome or Edge: use “Install app” from the menu or the in-app prompt. iPhone: open in Safari → Share → Add to Home Screen." },
-  { q: "Someone is sending me hurtful messages.", a: "Open the message and tap Block sender — they can't message you again and won't be told. Tap Report so our team can review. You can also pause your link in Settings." },
+  { q: "Someone is sending me hurtful messages.", a: "Open the message and tap Block sender. They can't message you again and won't be told. Tap Report so our team can review. You can also pause your link in Settings." },
   { q: "How do I delete my account?", a: "Settings → Account → Delete my account. You can download your data first." },
 ];
 

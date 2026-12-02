@@ -29,7 +29,7 @@ async function resolveTarget(targetType: ReportTarget, targetId: string, reporte
   }
   const p = await db.query.profiles.findFirst({ where: eq(profiles.userId, targetId) });
   if (!p) throw notFound("Profile");
-  return { ownerId: p.userId, snapshot: `@${p.username} — ${p.displayName}\n${p.bio}\n${p.prompt}` };
+  return { ownerId: p.userId, snapshot: `@${p.username} · ${p.displayName}\n${p.bio}\n${p.prompt}` };
 }
 
 export async function createReport(input: {
@@ -95,7 +95,7 @@ export async function autoFlagMessage(messageId: string, body: string, categorie
   });
 }
 
-// ─── Moderator queue ───────────────────────────────────────────────────────────
+// Moderator queue
 export async function listReports(status: "open" | "actioned" | "dismissed" = "open", limit = 50) {
   return getDb().select().from(reports).where(eq(reports.status, status)).orderBy(desc(reports.createdAt)).limit(limit);
 }
@@ -198,7 +198,7 @@ export async function setUserStatus(
   await notify({ userId, type: "moderation", title, body, href: "/settings/account#appeals" });
 }
 
-// ─── Appeals ─────────────────────────────────────────────────────────────────
+// Appeals
 export async function createAppeal(userId: string, input: { moderationActionId?: string; message: string }) {
   const db = getDb();
   if (input.moderationActionId) {
@@ -249,7 +249,7 @@ export async function resolveAppeal(actor: { id: string; role: AdminRole }, appe
   }
 }
 
-// ─── Users (admin) ───────────────────────────────────────────────────────────
+// Users (admin)
 export async function searchUsers(q: string, limit = 30) {
   const term = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   return getDb()
@@ -267,7 +267,7 @@ export async function searchUsers(q: string, limit = 30) {
 /**
  * Break-glass lookup of who sent a message, for safety/legal investigations.
  * Admin-only, requires a written justification, always audited. Returns only
- * the sender's account identity and consent status — never IP or device data.
+ * the sender's account identity and consent status, never IP or device data.
  */
 export async function lookupMessageSender(actor: { id: string; role: AdminRole }, messageId: string, justification: string) {
   if (actor.role !== "admin") throw forbidden("Only admins can access sender identity.");

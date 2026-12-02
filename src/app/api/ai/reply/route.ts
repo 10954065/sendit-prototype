@@ -7,7 +7,7 @@ import { getInboxMessage } from "@/server/services/inbox";
 import { enforce, RULES, scaled } from "@/server/services/rate-limit";
 import { aiReplySchema } from "@/lib/validation";
 
-/** AI reply suggestions. Only the message text is sent to the model — no names, ids or metadata. */
+/** AI reply suggestions. Only the message text is sent to the model, never names, ids or metadata. */
 export const POST = route(async (req) => {
   const viewer = await requireApiProfile();
   const { messageId, style, draft } = await parseJson(req, aiReplySchema);

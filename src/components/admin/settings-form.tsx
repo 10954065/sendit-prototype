@@ -40,14 +40,14 @@ export function SettingsForm({ initial, aiConfigured }: { initial: PlatformSetti
         <Switch checked={s.maintenanceMode} onChange={(v) => set("maintenanceMode", v)} label="Maintenance mode" description="Pauses message sending platform-wide" />
       </section>
       <Field label="Maintenance message">{(p) => <Input {...p} value={s.maintenanceMessage} maxLength={200} onChange={(e) => set("maintenanceMessage", e.target.value)} />}</Field>
-      <Field label="Max message length (50–1000)">{(p) => <Input {...p} type="number" min={50} max={1000} value={s.messageMaxLength} onChange={(e) => set("messageMaxLength", Number(e.target.value))} />}</Field>
+      <Field label="Max message length (50 to 1000)">{(p) => <Input {...p} type="number" min={50} max={1000} value={s.messageMaxLength} onChange={(e) => set("messageMaxLength", Number(e.target.value))} />}</Field>
       <Field label="Brand tagline">{(p) => <Input {...p} value={s.brandTagline} maxLength={80} onChange={(e) => set("brandTagline", e.target.value)} />}</Field>
       <section className="space-y-3">
         <h2 className="font-display text-lg font-extrabold">AI (Groq)</h2>
-        {!aiConfigured ? <p className="rounded-2xl bg-coral-soft p-3 text-sm font-semibold">GROQ_API_KEY is not set on the server — AI features use fallbacks.</p> : null}
+        {!aiConfigured ? <p className="rounded-2xl bg-coral-soft p-3 text-sm font-semibold">GROQ_API_KEY is not set on the server, so AI features use fallbacks.</p> : null}
         <div className="divide-y-2 divide-line rounded-[1.5rem] border-2 border-line bg-surface px-4">
           <Switch checked={s.aiEnabled} onChange={(v) => set("aiEnabled", v)} label="AI features enabled" />
-          <Switch checked={s.aiModerationEnabled} onChange={(v) => set("aiModerationEnabled", v)} label="AI-assisted moderation" description="Flags only — never penalises accounts" />
+          <Switch checked={s.aiModerationEnabled} onChange={(v) => set("aiModerationEnabled", v)} label="AI-assisted moderation" description="Flags only. Never penalises accounts." />
         </div>
         <Field label="Model (blank = default openai/gpt-oss-20b)">{(p) => <Input {...p} value={s.aiModel} maxLength={80} onChange={(e) => set("aiModel", e.target.value)} placeholder="openai/gpt-oss-20b" />}</Field>
         <Field label="Moderation model (blank = default)">{(p) => <Input {...p} value={s.aiModerationModel} maxLength={80} onChange={(e) => set("aiModerationModel", e.target.value)} placeholder="openai/gpt-oss-20b" />}</Field>

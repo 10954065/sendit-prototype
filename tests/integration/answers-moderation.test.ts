@@ -91,7 +91,7 @@ describe("reports & moderation", () => {
     await expect(setUserStatus({ id: admin.id, role: "admin" }, admin.id, "ban", "self")).rejects.toMatchObject({ status: 422 });
   });
 
-  it("AI 'high' verdicts hold content for review; lower ones only categorise — no account penalties", async () => {
+  it("AI 'high' verdicts hold content for review; lower ones only categorise, with no account penalties", async () => {
     const owner = await createUser();
     const a = await send(owner);
     const b = await send(owner);

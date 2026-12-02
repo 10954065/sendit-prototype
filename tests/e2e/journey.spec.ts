@@ -26,7 +26,7 @@ test.afterAll(async () => {
   await Promise.all([alice?.close(), guest?.close(), bob?.close()]);
 });
 
-test("1–3. register, onboard and get a personal anonymous link", async () => {
+test("1 to 3. register, onboard and get a personal anonymous link", async () => {
   const page = alicePage;
   aliceUsername = uid("alice");
   await page.goto("/register");
@@ -45,7 +45,7 @@ test("1–3. register, onboard and get a personal anonymous link", async () => {
   aliceId = row.rows[0]!.user_id;
 });
 
-test("4–7. a guest in another browser sends a message; it arrives without sender identity", async () => {
+test("4 to 7. a guest in another browser sends a message; it arrives without sender identity", async () => {
   const gp = await guest.newPage();
   guestMessageText = `what's your comfort food? ${uid("g")}`;
   await sendViaUi(gp, aliceUsername, guestMessageText);
@@ -62,7 +62,7 @@ test("4–7. a guest in another browser sends a message; it arrives without send
   await expect(alicePage.getByText("From: someone lowkie")).toBeVisible();
 });
 
-test("8–12. a registered sender chooses Anonymous Forever (default) and then Reveal-Eligible with explicit consent", async () => {
+test("8 to 12. a registered sender chooses Anonymous Forever (default) and then Reveal-Eligible with explicit consent", async () => {
   bobAccount = await createAccount(bob.request, "bob");
   const bp = await bob.newPage();
   await bp.goto(`/send/${aliceUsername}`);
@@ -100,7 +100,7 @@ test("13. there is no payment or identity-reveal functionality in V1", async () 
   expect(text).not.toContain(bobAccount.username);
 });
 
-test("14–21. answer, theme, generate a 1080×1920 card, download, native share and WhatsApp", async () => {
+test("14 to 21. answer, theme, generate a 1080×1920 card, download, native share and WhatsApp", async () => {
   const page = alicePage;
   await page.goto("/inbox");
   await page.getByTestId("inbox-item").filter({ hasText: guestMessageText }).click();
@@ -151,20 +151,20 @@ test("22. share a profile; public answer page renders with OG metadata", async (
   expect(og.headers()["content-type"]).toContain("image/png");
 });
 
-test("23–24. AI question generation and reply suggestions (via the server-side Groq integration)", async () => {
+test("23 to 24. AI question generation and reply suggestions (via the server-side Groq integration)", async () => {
   const page = alicePage;
   await page.goto("/home");
   await page.getByTestId("ai-generate").click();
   await expect(page.getByTestId("ai-results").locator("li")).toHaveCount(5);
   await expect(page.getByTestId("ai-results")).toContainText("Mock question one?");
-  await expect(page.getByText("AI suggestions — edit before posting")).toBeVisible();
+  await expect(page.getByText("AI suggestions: edit before posting")).toBeVisible();
 
   await page.goto("/inbox");
   await page.getByTestId("inbox-item").filter({ hasText: "bob anonymous" }).click();
   await page.getByTestId("ai-suggest").click();
   await page.getByTestId("ai-suggestions").getByRole("button").first().click();
   await expect(page.getByTestId("answer-input")).toHaveValue("Mock reply one 😌");
-  await page.getByTestId("answer-input").fill("Mock reply one 😌 — but edited by me");
+  await page.getByTestId("answer-input").fill("Mock reply one 😌 but edited by me");
   await expect(page.getByTestId("answer-input")).toHaveValue(/edited by me/);
   const usage = await db.query<{ feature: string; status: string }>("SELECT feature, status FROM ai_usage_logs WHERE user_id = $1", [aliceId]);
   expect(usage.rows).toEqual(expect.arrayContaining([{ feature: "questions", status: "ok" }, { feature: "reply", status: "ok" }]));
@@ -189,7 +189,7 @@ test("25. report a message and resolve it as staff", async () => {
   await grantRole(aliceId, "moderator");
   await page.goto("/admin/reports");
   await page.getByRole("link").filter({ hasText: nasty }).first().click();
-  await page.getByLabel("Note (recorded in audit log)").fill("Harassment — removed");
+  await page.getByLabel("Note (recorded in audit log)").fill("Harassment, removed");
   await page.getByTestId("resolve-report").click();
   await expect(page).toHaveURL(/\/admin\/reports$/);
   const status = await db.query<{ status: string }>("SELECT status FROM messages WHERE body = $1", [nasty]);

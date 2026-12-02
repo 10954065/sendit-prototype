@@ -44,7 +44,7 @@ export function QuestionStudio({ username, onPick }: { username: string; /** Whe
   async function copyWithLink(text: string) {
     const ok = await copyText(`${text}\n${sendLink(username)}?src=prompt`);
     if (ok) trackShare({ target: "link", channel: "copy_link" });
-    toast.show(ok ? "Copied with your link — paste it in your story" : "Couldn't copy", { tone: ok ? "success" : "error" });
+    toast.show(ok ? "Copied with your link. Paste it in your story!" : "Couldn't copy", { tone: ok ? "success" : "error" });
   }
 
   return (
@@ -77,7 +77,7 @@ export function QuestionStudio({ username, onPick }: { username: string; /** Whe
       {result ? (
         <div className="mt-4" aria-live="polite">
           <p className="mb-2 text-xs font-extrabold uppercase tracking-wider text-muted">
-            {result.source === "ai" ? "✨ AI suggestions — edit before posting" : "Lowkie picks"}
+            {result.source === "ai" ? "✨ AI suggestions: edit before posting" : "Lowkie picks"}
           </p>
           {result.notice ? <p className="mb-2 text-sm text-muted">{result.notice}</p> : null}
           <ul className="space-y-2" data-testid="ai-results">

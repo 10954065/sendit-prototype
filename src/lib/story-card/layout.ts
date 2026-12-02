@@ -172,7 +172,7 @@ export function computeCardLayout(content: CardContent, measure: Measure): CardL
   };
 }
 
-// ─── Post (prompt) cards: "confession time 🤫 — reply anonymously" ────────────
+// Post (prompt) cards: "confession time 🤫, reply anonymously"
 export interface PromptCardLayout {
   brand: { y: number };
   card: Rect & { padding: number; labelY: number; textY: number };

@@ -54,7 +54,7 @@ export default async function AccountPage() {
         {history.appeals.length ? (
           <ul className="space-y-1 text-sm">
             {history.appeals.map((a) => (
-              <li key={a.id}>Appeal {timeAgo(a.createdAt)}: <strong>{a.status === "open" ? "under review" : a.status === "overturned" ? "accepted" : "decision upheld"}</strong>{a.decisionNote ? ` — ${a.decisionNote}` : ""}</li>
+              <li key={a.id}>Appeal {timeAgo(a.createdAt)}: <strong>{a.status === "open" ? "under review" : a.status === "overturned" ? "accepted" : "decision upheld"}</strong>{a.decisionNote ? ` (${a.decisionNote})` : ""}</li>
             ))}
           </ul>
         ) : null}

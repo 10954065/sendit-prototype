@@ -108,8 +108,8 @@ export function sanitizeSuggestions(items: string[], maxLen: number): string[] {
 
 function curated(items: string[], error: unknown): AiTextResult {
   const notice = error instanceof AiError && error.code === "budget"
-    ? "AI is resting for today — here are some Lowkie picks."
-    : "AI is unavailable right now — here are some Lowkie picks.";
+    ? "AI is resting for today. Here are some Lowkie picks."
+    : "AI is unavailable right now. Here are some Lowkie picks.";
   return { items: [...items].sort(() => Math.random() - 0.5).slice(0, 5), source: "curated", notice };
 }
 

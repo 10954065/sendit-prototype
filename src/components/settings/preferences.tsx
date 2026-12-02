@@ -79,7 +79,7 @@ export function InstallRow() {
           <div className="space-y-2 text-[15px]">
             <p><strong>Android (Chrome, Edge, Samsung Internet):</strong> open the browser menu ⋮ and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
             <p><strong>Desktop Chrome / Edge:</strong> click the install icon in the address bar.</p>
-            <p className="text-sm text-muted">Firefox on desktop doesn&apos;t support installing web apps — Lowkie works fully in the browser.</p>
+            <p className="text-sm text-muted">Firefox on desktop doesn&apos;t support installing web apps, but Lowkie works fully in the browser.</p>
           </div>
         )}
       </Sheet>

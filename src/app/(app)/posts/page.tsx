@@ -18,7 +18,7 @@ export default async function PostsPage() {
     <>
       <PageHeader title="My posts" subtitle="Each post has its own link. Replies stay anonymous." back="/me" actions={<Link href="/home#post" className={buttonClass("primary", "sm")}>New post</Link>} />
       {posts.length === 0 ? (
-        <EmptyState art={<EmptyAnswersArt />} title="No posts yet" body="Post something like “confession time 🤫” and share the link — replies come back anonymously.">
+        <EmptyState art={<EmptyAnswersArt />} title="No posts yet" body="Post something like “confession time 🤫” and share the link. Replies come back anonymously.">
           <Link href="/home#post" className={buttonClass("primary", "lg")}>Create a post</Link>
         </EmptyState>
       ) : (

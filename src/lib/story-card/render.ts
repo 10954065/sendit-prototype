@@ -351,7 +351,7 @@ export async function renderPromptCard(input: PromptCardInput, canvas?: HTMLCanv
   ctx.font = `800 ${layout.prompt.fontSize}px ${fonts.display}`;
   paintLines(ctx, layout.prompt.lines, CARD_WIDTH / 2, c.textY, layout.prompt.lineHeightPx, "center");
 
-  // Faux reply box — signals "tap the link and reply".
+  // Faux reply box: signals "tap the link and reply".
   const r = layout.replyBox;
   ctx.save();
   ctx.globalAlpha = 0.12;

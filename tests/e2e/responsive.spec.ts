@@ -12,7 +12,7 @@ test.beforeAll(async ({ browser }) => {
   username = acc.username;
   await grantRole(acc.id, "admin");
   const guest = await browser.newPage({ baseURL: BASE });
-  await sendViaUi(guest, username, "A fairly long anonymous message to check wrapping on small screens — supercalifragilisticexpialidocious_without_spaces_here 👀");
+  await sendViaUi(guest, username, "A fairly long anonymous message to check wrapping on small screens: supercalifragilisticexpialidocious_without_spaces_here 👀");
   await expect(guest.getByTestId("send-success")).toBeVisible();
   messageId = (await db.query<{ id: string }>("SELECT id FROM messages WHERE recipient_id = $1", [acc.id])).rows[0]!.id;
   storage = await ctx.storageState();

@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
-// ─── Notifications ──────────────────────────────────────────────────────────
+// Notifications
 export const notificationType = pgEnum("notification_type", [
   "new_message",
   "answer_reaction",
@@ -53,7 +53,7 @@ export const notificationPreferences = pgTable("notification_preferences", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// ─── Moderation ─────────────────────────────────────────────────────────────
+// Moderation
 export const reportTarget = pgEnum("report_target", ["message", "answer", "profile"]);
 export const reportReason = pgEnum("report_reason", [
   "harassment",
@@ -153,7 +153,7 @@ export const appeals = pgTable(
   (t) => [index("appeals_status_idx").on(t.status, t.createdAt.desc())],
 );
 
-// ─── Administration ─────────────────────────────────────────────────────────
+// Administration
 export const adminRole = pgEnum("admin_role", ["admin", "moderator"]);
 
 export const adminRoles = pgTable("admin_roles", {
@@ -190,7 +190,7 @@ export const platformSettings = pgTable("platform_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// ─── Analytics & infrastructure ─────────────────────────────────────────────
+// Analytics & infrastructure
 export const aiUsageLogs = pgTable(
   "ai_usage_logs",
   {

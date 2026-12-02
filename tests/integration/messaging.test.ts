@@ -169,7 +169,7 @@ describe("inbox authorization & management", () => {
     await expect(getInboxMessage(owner.id, ids[3]!)).rejects.toMatchObject({ status: 404 });
   });
 
-  it("blocks guests by network hash and registered users by account — without revealing them", async () => {
+  it("blocks guests by network hash and registered users by account, without revealing them", async () => {
     const owner = await createUser();
     const sender = await createUser("sender");
     const guestMsg = await send(owner, { ip: "7.7.7.7" });

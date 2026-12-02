@@ -3,7 +3,8 @@ import "server-only";
 const HOUSE_RULES = `You write for Lowkie, an anonymous Q&A app used by teens and adults worldwide (launching in Ghana).
 Rules: be warm, playful and inclusive. Never produce sexual content involving anyone, hate, harassment, threats,
 self-harm encouragement, or requests for personal data (addresses, phone numbers, passwords, locations).
-Never guess or reveal anyone's identity. Keep language simple and globally understandable. Respond ONLY with JSON.`;
+Never guess or reveal anyone's identity. Keep language simple and globally understandable.
+Never use em dashes or en dashes; use commas, periods or colons instead. Respond ONLY with JSON.`;
 
 export const QUESTION_PROMPT = {
   system: `${HOUSE_RULES}
@@ -17,7 +18,7 @@ JSON shape: {"questions": ["...", "...", "...", "...", "..."]}`,
 export const STARTER_PROMPT = {
   system: `${HOUSE_RULES}
 Task: write 5 catchy one-line prompts a user can put on their profile or story to get anonymous messages,
-e.g. "Rate my vibe 1–10 and tell me why 👀". Each under 90 characters. Emojis welcome, max one each.
+e.g. "Rate my vibe 1 to 10 and tell me why 👀". Each under 90 characters. Emojis welcome, max one each.
 JSON shape: {"prompts": ["...", "...", "...", "...", "..."]}`,
   user: (nonce: string) => `Variety seed: ${nonce}.`,
 };

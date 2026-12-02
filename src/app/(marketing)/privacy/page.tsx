@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy Policy" };
 export default function PrivacyPage() {
   return (
     <Prose title="Privacy Policy" updated="2 December 2026">
-      <p>Lowkie lets people send anonymous messages. Protecting both senders and recipients is the core of the product. This policy explains what we collect, why, and your rights — including under Ghana&apos;s Data Protection Act, 2012 (Act 843) and, where it applies, the EU/UK GDPR.</p>
+      <p>Lowkie lets people send anonymous messages. Protecting both senders and recipients is the core of the product. This policy explains what we collect, why, and your rights, including under Ghana&apos;s Data Protection Act, 2012 (Act 843) and, where it applies, the EU/UK GDPR.</p>
       <h2>What we collect</h2>
       <ul>
         <li><strong>Account data:</strong> name, email, hashed password, username, display name, bio, optional profile photo (re-encoded, with location metadata removed).</li>
@@ -17,12 +17,12 @@ export default function PrivacyPage() {
       </ul>
       <h2>What recipients can see</h2>
       <p>Only the message text and when it was sent. Never the sender&apos;s name, username, email, phone number, IP address, device or location.</p>
-      <h2>Anonymity — and its limits</h2>
+      <h2>Anonymity and its limits</h2>
       <p>Anonymity protects you from other users, not from the law or our safety processes. In cases of credible threats to life, child safety, or valid legal requests, a small number of authorised staff can look up which account sent a message. Every such access requires a written justification and is permanently audit-logged. We never sell identities and there is no paid reveal feature.</p>
       <h2>Reveal-Eligible consent</h2>
       <p>Signed-in senders choose <strong>Anonymous Forever</strong> (default) or <strong>Reveal-Eligible</strong>. No reveal feature exists today. If one is ever introduced, only the public display name and username the sender explicitly consented to share could be disclosed, and senders will be able to withdraw consent before launch. Guest and Anonymous Forever messages can never become revealable.</p>
       <h2>AI processing</h2>
-      <p>We use Groq to generate question ideas and reply suggestions, and to help flag harmful messages. We send only the text needed for the task — never names, usernames, emails or identifiers. AI flags never automatically suspend or ban anyone.</p>
+      <p>We use Groq to generate question ideas and reply suggestions, and to help flag harmful messages. We send only the text needed for the task. We never send names, usernames, emails or identifiers. AI flags never automatically suspend or ban anyone.</p>
       <h2>Retention</h2>
       <ul>
         <li>Network hashes on sender records: deleted after 90 days.</li>

@@ -15,7 +15,7 @@ A fun, safe place for honest anonymous messages. Your answers become shareable s
 
 ## Personas
 
-- **Sharer** (15–30, active on WhatsApp Status and Instagram Stories): wants attention, fun and self-expression.
+- **Sharer** (ages 15 to 30, active on WhatsApp Status and Instagram Stories): wants attention, fun and self-expression.
 - **Sender:** a friend, classmate or follower. Wants to say something honestly, and wants it to be quick.
 - **Moderator / Admin:** keeps the community safe.
 

@@ -30,7 +30,7 @@ export default async function AnalyticsPage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-extrabold">Analytics <span className="text-base font-semibold text-muted">last 30 days</span></h1>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="7-day retention" value={`${retention}%`} hint={`${b.retention7d.retained}/${b.retention7d.cohort} users (joined 7–37d ago)`} />
+        <Stat label="7-day retention" value={`${retention}%`} hint={`${b.retention7d.retained}/${b.retention7d.cohort} users (joined 7 to 37 days ago)`} />
         <Stat label="Sign-ups" value={series.reduce((s, p) => s + p.signups, 0)} />
         <Stat label="Messages" value={series.reduce((s, p) => s + p.messages, 0)} />
         <Stat label="Shares" value={series.reduce((s, p) => s + p.shares, 0)} />

@@ -33,7 +33,7 @@ export function LoginForm() {
     if (err) {
       if (err.status === 403 && /verif/i.test(err.message ?? "")) {
         setUnverifiedEmail(email);
-        setError("Please verify your email first — check your inbox.");
+        setError("Please verify your email first. Check your inbox.");
       } else if (err.status === 429) {
         setError("Too many attempts. Wait a minute and try again.");
       } else {

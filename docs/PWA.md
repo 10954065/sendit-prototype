@@ -4,7 +4,7 @@
 
 | Piece | Where |
 |---|---|
-| Manifest (`/manifest.webmanifest`) | `src/app/manifest.ts`: name, short_name, description, `id`, `start_url=/home?source=pwa`, `scope=/`, `display: standalone`, theme `#FF5B37`, background `#FFF6EA`, portrait, categories, icons 48–512, maskable 192/512, screenshots (narrow and wide), shortcuts (Inbox, Share my link, Discover) |
+| Manifest (`/manifest.webmanifest`) | `src/app/manifest.ts`: name, short_name, description, `id`, `start_url=/home?source=pwa`, `scope=/`, `display: standalone`, theme `#FF5B37`, background `#FFF6EA`, portrait, categories, icons 48 to 512, maskable 192/512, screenshots (narrow and wide), shortcuts (Inbox, Share my link, Discover) |
 | Icons | `public/icons/*` generated from the vector logo by `npm run icons`, plus `favicon.ico` (16/32/48), `favicon.svg` and `apple-touch-icon.png` (180, opaque) |
 | iOS metadata | `apple-mobile-web-app-capable`, `apple-mobile-web-app-title=Lowkie`, `apple-mobile-web-app-status-bar-style=black-translucent`, `apple-touch-icon`, `viewport-fit=cover` |
 | Service worker | `scripts/sw.template.js`, stamped with the build version into `public/sw.js` by `scripts/build-sw.mjs` (runs on `prebuild`/`predev`) |

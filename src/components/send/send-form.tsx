@@ -80,7 +80,7 @@ export function SendForm({ username, displayName, composeToken, registered, sour
       setStatus({
         kind: "error",
         offline: res.offline,
-        message: res.offline ? "You're offline. Your message was NOT sent — it's saved here. Reconnect and tap retry." : res.error?.message ?? "Couldn't send. Try again.",
+        message: res.offline ? "You're offline. Your message was NOT sent. It's saved here. Reconnect and tap retry." : res.error?.message ?? "Couldn't send. Try again.",
       });
       return;
     }
@@ -95,7 +95,7 @@ export function SendForm({ username, displayName, composeToken, registered, sour
       <div className="rounded-[2rem] border-2 border-ink bg-lime p-6 text-center text-[#16121F] shadow-pop" role="status" data-testid="send-success">
         <span className="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-ink text-lime"><Check className="size-7" strokeWidth={3} /></span>
         <h2 className="mt-4 font-display text-3xl font-extrabold">Sent lowkie!</h2>
-        <p className="mt-1 font-medium">Your message is in {displayName}&apos;s inbox. They&apos;ll never know it was you{registered && consent === "reveal_eligible" ? " — unless a future reveal feature launches and your consent still applies" : ""}.</p>
+        <p className="mt-1 font-medium">Your message is in {displayName}&apos;s inbox. They&apos;ll never know it was you{registered && consent === "reveal_eligible" ? ", unless a future reveal feature launches and your consent still applies" : ""}.</p>
         <div className="mt-6 grid gap-2">
           <Link href={`/register?ref=${encodeURIComponent(username)}`} className={buttonClass("dark", "lg", "w-full")} data-testid="viral-cta">
             Get your own anonymous messages
@@ -128,7 +128,7 @@ export function SendForm({ username, displayName, composeToken, registered, sour
         </div>
       </div>
 
-      {/* Honeypot — hidden from people and assistive tech; bots tend to fill it. */}
+      {/* Honeypot: hidden from people and assistive tech; bots tend to fill it. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>Website <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
@@ -179,7 +179,7 @@ export function SendForm({ username, displayName, composeToken, registered, sour
       <div className="sticky bottom-0 -mx-1 bg-gradient-to-t from-bg via-bg to-transparent px-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
         <Button type="submit" size="lg" block loading={status.kind === "sending"} data-testid="send-submit">Send anonymously</Button>
         <p className="mt-2 flex items-center justify-center gap-1 text-center text-xs text-muted">
-          <ShieldCheck className="size-3.5" aria-hidden="true" /> No account needed. Be kind — abuse is reported and removed.
+          <ShieldCheck className="size-3.5" aria-hidden="true" /> No account needed. Be kind: abuse is reported and removed.
         </p>
       </div>
     </form>

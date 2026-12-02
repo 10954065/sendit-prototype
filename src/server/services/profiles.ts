@@ -146,7 +146,7 @@ export async function updateProfile(userId: string, patch: ProfilePatch): Promis
   }
 }
 
-// ─── Avatars ────────────────────────────────────────────────────────────────
+// Avatars
 export function sniffImageMime(bytes: Uint8Array): "image/png" | "image/jpeg" | "image/webp" | null {
   if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
@@ -198,7 +198,7 @@ export async function getAvatar(userId: string): Promise<{ bytes: Buffer; mime: 
   return { bytes: row.avatar, mime: row.avatarMime };
 }
 
-// ─── Anonymous links ─────────────────────────────────────────────────────────
+// Anonymous links
 export async function getActiveLink(userId: string): Promise<{ code: string } | null> {
   const row = await getDb().query.anonymousLinks.findFirst({
     where: and(eq(anonymousLinks.userId, userId), eq(anonymousLinks.active, true)),
@@ -235,7 +235,7 @@ export async function resolveLinkCode(code: string): Promise<string | null> {
   return profile?.username ?? null;
 }
 
-// ─── Visits & referrals ──────────────────────────────────────────────────────
+// Visits & referrals
 const SOURCE_PATTERN = /^[a-z0-9_-]{1,32}$/;
 
 export function sanitizeSource(source: string | null | undefined): string | null {

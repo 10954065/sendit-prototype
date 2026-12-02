@@ -31,7 +31,7 @@ export default async function ReportDetail({ params }: { params: Promise<{ id: s
         </section>
         {report.aiAssessment ? (
           <section className="rounded-[1.5rem] border-2 border-line bg-surface p-5 text-sm">
-            <h2 className="mb-1 font-bold">Automated assessment <span className="font-normal text-muted">(advisory only — {report.aiAssessment.model})</span></h2>
+            <h2 className="mb-1 font-bold">Automated assessment <span className="font-normal text-muted">(advisory only, {report.aiAssessment.model})</span></h2>
             <p>Severity: <strong>{report.aiAssessment.severity}</strong> · Categories: {report.aiAssessment.categories.join(", ") || "none"}</p>
           </section>
         ) : null}

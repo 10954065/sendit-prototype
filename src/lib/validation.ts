@@ -43,11 +43,11 @@ export const usernameSchema = z
   .transform(normalizeUsername)
   .superRefine((u, ctx) => {
     const problem = usernameProblem(u);
-    if (problem === "length") ctx.addIssue({ code: "custom", message: "Use 3–24 characters" });
+    if (problem === "length") ctx.addIssue({ code: "custom", message: "Use 3 to 24 characters" });
     if (problem === "format")
       ctx.addIssue({
         code: "custom",
-        message: "Letters, numbers, _ and . only — must start and end with a letter or number",
+        message: "Letters, numbers, _ and . only. Must start and end with a letter or number",
       });
     if (problem === "reserved") ctx.addIssue({ code: "custom", message: "That username is reserved" });
   });

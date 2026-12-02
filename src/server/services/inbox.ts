@@ -166,7 +166,7 @@ export async function unreadCount(userId: string): Promise<number> {
 
 /**
  * Blocks whoever sent `messageId` from messaging `userId` again. The sender's
- * identity is read server-side and never returned — the recipient learns nothing.
+ * identity is read server-side and never returned, so the recipient learns nothing.
  */
 export async function blockSender(userId: string, messageId: string): Promise<void> {
   await getInboxMessage(userId, messageId); // ownership check

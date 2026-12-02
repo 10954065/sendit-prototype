@@ -29,7 +29,7 @@ export function ReportSheet({ open, onClose, targetType, targetId, onReported }:
     const res = await api("/api/reports", { method: "POST", json: { targetType, targetId, reason, details } });
     setLoading(false);
     if (!res.ok) return toast.show(res.error?.message ?? "Couldn't send report", { tone: "error" });
-    toast.show("Thanks — our safety team will review this.", { tone: "success" });
+    toast.show("Thanks! Our safety team will review this.", { tone: "success" });
     setReason(null);
     setDetails("");
     onReported?.();

@@ -49,7 +49,7 @@ export function InstallCard({ force = false }: { force?: boolean }) {
       <LogoMark size={52} />
       <div className="min-w-0 flex-1">
         <h2 className="font-display text-lg font-extrabold leading-tight">Get the Lowkie app</h2>
-        <p className="text-sm font-medium">Open your inbox in one tap — full screen, no browser bars.</p>
+        <p className="text-sm font-medium">Open your inbox in one tap: full screen, no browser bars.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {pwa.canPromptInstall ? (
             <Button size="sm" variant="dark" onClick={() => void pwa.promptInstall()}>Install app</Button>

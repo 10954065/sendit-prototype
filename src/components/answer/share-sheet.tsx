@@ -89,7 +89,7 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, c
       toast.show("Shared from your share sheet", { tone: "success" });
     } else if (r === "unsupported") {
       save();
-      toast.show("Sharing files isn't supported here — image saved instead.");
+      toast.show("Sharing files isn't supported here, so the image was saved instead.");
     }
   }
 
@@ -97,7 +97,7 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, c
     if (await copyText(`${caption} ${link}`)) {
       setCopied(true);
       track("copy_link");
-      toast.show("Copied — paste it anywhere", { tone: "success" });
+      toast.show("Copied! Paste it anywhere", { tone: "success" });
       window.setTimeout(() => setCopied(false), 1800);
     }
   }
@@ -120,7 +120,7 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, c
               </li>
             ))}
           </ol>
-          <p className="rounded-2xl bg-surface-2 p-3 text-sm text-muted">Lowkie can&apos;t post for you — {GUIDES[guide].name} doesn&apos;t allow websites to publish directly. You stay in control.</p>
+          <p className="rounded-2xl bg-surface-2 p-3 text-sm text-muted">Lowkie can&apos;t post for you: {GUIDES[guide].name} doesn&apos;t allow websites to publish directly. You stay in control.</p>
           <div className="flex gap-2">
             <Button variant="soft" onClick={() => save(GUIDES[guide].channel)}><Download className="size-4" /> Save again</Button>
             <Button variant="dark" onClick={() => setGuide(null)}>Done</Button>

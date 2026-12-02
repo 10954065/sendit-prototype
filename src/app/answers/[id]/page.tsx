@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a = await getPublicAnswer(id, null);
   if (!a) return { title: "Answer not found", robots: { index: false } };
   const title = `@${a.author.username} answered an anonymous message`;
-  const description = `“${a.question.slice(0, 90)}” — ${a.body.slice(0, 120)}`;
+  const description = `“${a.question.slice(0, 90)}” Answer: ${a.body.slice(0, 120)}`;
   return { title, description, openGraph: { title, description, type: "article" }, twitter: { card: "summary_large_image", title, description } };
 }
 

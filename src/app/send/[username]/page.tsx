@@ -23,14 +23,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!p) return { title: "Not found", robots: { index: false } };
   const post = sp.p ? await findOpenPromptByCode(sp.p.toLowerCase()) : null;
   if (post && post.userId === p.userId) {
-    const description = `Reply anonymously to @${p.username} on Lowkie — they will never know it was you.`;
+    const description = `Reply anonymously to @${p.username} on Lowkie. They will never know it was you.`;
     const image = { url: `/api/og/prompt/${post.code}`, width: 1200, height: 630 };
     return { title: post.text, description, robots: { index: false }, openGraph: { title: post.text, description, images: [image] }, twitter: { card: "summary_large_image", title: post.text, description, images: [image.url] } };
   }
   const title = `Send @${p.username} an anonymous message`;
   return {
     title,
-    description: `${p.prompt} — ${p.displayName} is on Lowkie. They'll never know it was you.`,
+    description: `${p.prompt} · ${p.displayName} is on Lowkie. They'll never know it was you.`,
     openGraph: { title, description: p.prompt, images: [{ url: `/u/${p.username}/opengraph-image`, width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image", title, description: p.prompt },
   };
@@ -61,7 +61,7 @@ export default async function SendPage({ params, searchParams }: Props) {
           <Avatar src={avatarUrlFor(profile)} name={profile.displayName} size={84} className="shadow-pop" />
           {activePost ? <p className="mt-3 text-xs font-extrabold uppercase tracking-[0.16em] text-coral-strong">@{profile.username} asks</p> : null}
           <h1 className={activePost ? "mt-1 text-balance text-3xl font-extrabold" : "mt-3 text-balance text-3xl font-extrabold"} data-testid="send-headline">{activePost?.text ?? profile.prompt}</h1>
-          {postClosed ? <p className="mt-2 rounded-full bg-surface-2 px-3 py-1 text-xs font-bold">That post is closed — you can still send a message.</p> : null}
+          {postClosed ? <p className="mt-2 rounded-full bg-surface-2 px-3 py-1 text-xs font-bold">That post is closed, but you can still send a message.</p> : null}
           <p className="mt-1 font-semibold text-muted">
             <Link href={`/u/${profile.username}`} className="hover:underline">@{profile.username}</Link> · {profile.displayName}
           </p>
@@ -70,7 +70,7 @@ export default async function SendPage({ params, searchParams }: Props) {
           <div className="rounded-[2rem] border-2 border-ink bg-surface p-6 text-center shadow-pop">
             <LogoMark size={56} className="mx-auto" />
             <p className="mt-3 font-bold">This is your own send page.</p>
-            <p className="mt-1 text-sm text-muted">Share this link — messages from friends will land in your inbox.</p>
+            <p className="mt-1 text-sm text-muted">Share this link. Messages from friends will land in your inbox.</p>
             <Link href="/home" className="mt-4 inline-block font-bold underline">Back to home</Link>
           </div>
         ) : closed ? (

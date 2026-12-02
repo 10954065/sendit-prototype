@@ -31,7 +31,7 @@ function createPollingProvider(intervalMs: number): RealtimeProvider {
         if (body.data) listeners.forEach((l) => l(body.data as Counts));
       }
     } catch {
-      /* offline or transient — next tick retries */
+      /* offline or transient; the next tick retries */
     } finally {
       inflight = false;
     }

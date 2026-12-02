@@ -2,7 +2,7 @@
   "name": "lowkie",
   "version": "1.0.0",
   "private": true,
-  "description": "Lowkie — anonymous messages, answered out loud. Installable PWA.",
+  "description": "Lowkie: anonymous messages, answered out loud. Installable PWA.",
   "engines": {
     "node": ">=20.9"
   },

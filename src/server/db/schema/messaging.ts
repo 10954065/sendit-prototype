@@ -60,7 +60,7 @@ export const messages = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     body: varchar("body", { length: 1000 }).notNull(),
-    /** The post this message replies to (the recipient's own content — not sender data). */
+    /** The post this message replies to (the recipient's own content, not sender data). */
     promptId: uuid("prompt_id").references(() => prompts.id, { onDelete: "set null" }),
     /** Snapshot so the context survives if the post is deleted. */
     promptText: varchar("prompt_text", { length: 120 }),

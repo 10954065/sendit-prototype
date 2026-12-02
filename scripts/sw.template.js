@@ -1,4 +1,4 @@
-/* Lowkie service worker — generated from scripts/sw.template.js by scripts/build-sw.mjs. */
+/* Lowkie service worker, generated from scripts/sw.template.js by scripts/build-sw.mjs. */
 /* Caching policy (see docs/PWA.md):
  *  - Precache only the offline page + brand assets.
  *  - /_next/static/* (content-hashed, immutable): cache-first.

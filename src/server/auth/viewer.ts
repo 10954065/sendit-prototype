@@ -43,7 +43,7 @@ export interface ActiveViewer extends Viewer {
   profile: Profile;
 }
 
-// ─── Route-handler guards (throw ApiError) ──────────────────────────────────
+// Route-handler guards (throw ApiError)
 export async function requireApiViewer(): Promise<Viewer> {
   const viewer = await getViewer();
   if (!viewer) throw unauthorized();
@@ -65,7 +65,7 @@ export async function requireApiRole(roles: AdminRole[] = ["admin", "moderator"]
   return viewer as Viewer & { role: AdminRole };
 }
 
-// ─── Page guards (redirect) ──────────────────────────────────────────────────
+// Page guards (redirect)
 export async function requirePageViewer(next?: string): Promise<Viewer> {
   const viewer = await getViewer();
   if (!viewer) redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");

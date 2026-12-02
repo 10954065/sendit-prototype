@@ -2,7 +2,7 @@ import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizz
 
 /**
  * Tables owned by Better Auth. Property names follow Better Auth's expected
- * field names (mapped to snake_case columns). Do not add app data here —
+ * field names (mapped to snake_case columns). Do not add app data here;
  * app data lives in `profiles` and related tables keyed by `users.id`.
  */
 export const user = pgTable("users", {

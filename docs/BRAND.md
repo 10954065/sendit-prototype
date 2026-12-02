@@ -44,8 +44,8 @@ Light and dark themes are CSS variables in `src/app/globals.css`. The app follow
 
 ## Type
 
-- **Display:** Bricolage Grotesque, 600–800. Headings, the wordmark and story cards.
-- **Body:** Figtree, 400–800.
+- **Display:** Bricolage Grotesque, 600 to 800. Headings, the wordmark and story cards.
+- **Body:** Figtree, 400 to 800.
 
 Both are self-hosted through `next/font`, so there are no third-party font requests.
 
