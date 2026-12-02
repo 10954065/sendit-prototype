@@ -10,12 +10,16 @@ interface SwitchProps {
   disabled?: boolean;
 }
 
+/**
+ * Track 52×32 (2px border → 48×28 inside), knob 24px anchored at left 2px.
+ * Off: knob left on a neutral track. On: knob slides 20px right on lime.
+ */
 export function Switch({ checked, onChange, label, description, disabled }: SwitchProps) {
   return (
-    <label className={cn("flex min-h-12 cursor-pointer items-center justify-between gap-4 py-2", disabled && "cursor-not-allowed opacity-60")}>
+    <label className={cn("flex min-h-14 cursor-pointer items-center justify-between gap-4 py-3", disabled && "cursor-not-allowed opacity-60")}>
       <span className="min-w-0">
-        <span className="block font-semibold">{label}</span>
-        {description ? <span className="block text-sm text-muted">{description}</span> : null}
+        <span className="block font-semibold leading-snug">{label}</span>
+        {description ? <span className="mt-0.5 block text-sm leading-snug text-muted">{description}</span> : null}
       </span>
       <button
         type="button"
@@ -24,9 +28,18 @@ export function Switch({ checked, onChange, label, description, disabled }: Swit
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn("relative h-8 w-14 shrink-0 rounded-full border-2 border-ink transition-colors", checked ? "bg-lime" : "bg-surface-2")}
+        className={cn(
+          "relative inline-flex h-8 w-[52px] shrink-0 items-center rounded-full border-2 transition-colors duration-200",
+          checked ? "border-[#16121F] bg-lime" : "border-line bg-surface-3",
+        )}
       >
-        <span className={cn("absolute top-0.5 size-6 rounded-full bg-ink transition-transform", checked ? "translate-x-[1.6rem]" : "translate-x-0.5")} />
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute left-0.5 top-0.5 size-6 rounded-full shadow-[0_1px_3px_rgb(0_0_0/0.3)] transition-transform duration-200 ease-out",
+            checked ? "translate-x-5 bg-[#16121F]" : "translate-x-0 bg-ink",
+          )}
+        />
       </button>
     </label>
   );
