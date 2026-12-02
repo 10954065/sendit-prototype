@@ -1,0 +1,50 @@
+# Product specification: Lowkie V1
+
+## Vision
+
+A fun, safe place for honest anonymous messages. Your answers become shareable stories that bring your friends in. Ghana is the first market, with global reach from day one.
+
+## Growth loop
+
+1. A user signs up and claims `/send/<username>`.
+2. They share the link, or **create a post** ("whats up guys", "confession time 🤫…") that gets its own `/p/<code>` link and a story image.
+3. Friends open the link and reply **without an account**.
+4. Replies land in the inbox, tagged with the post they answer.
+5. The user answers one and exports a 1080×1920 story card. The card can carry a *"Send me an anonymous message"* call to action with their link.
+6. They post the card, people tap the link, and the loop repeats. The success screen after sending also invites the sender to "Get your own link" (`/register?ref=`), which records referral attribution.
+
+## Personas
+
+- **Sharer** (15–30, active on WhatsApp Status and Instagram Stories): wants attention, fun and self-expression.
+- **Sender:** a friend, classmate or follower. Wants to say something honestly, and wants it to be quick.
+- **Moderator / Admin:** keeps the community safe.
+
+## Features in V1
+
+| Area | Included |
+|---|---|
+| Accounts | Register, log in and out, email verification (when email is configured), password reset, change password, onboarding (username, display name, bio), avatar upload, account deletion, data export |
+| Profile and links | Public profile `/u/<username>`, send page `/send/<username>`, revocable short link `/s/<code>`, send-page prompt, pause the inbox, show or hide public answers |
+| Posts | Create posts with their own link `/p/<code>` and story image, a list of posts with reply and unread counts, close, reopen or delete a post, filter the inbox by post |
+| Messaging | Guest sends; registered sends with **Anonymous Forever** (default) or **Reveal-Eligible** consent; idempotency, duplicate and bot protection; rate limits; blocks |
+| Inbox | List, unread state, search, filters (unread, pinned, answered, archived, type, post), pin, archive, delete, report, block, live counts through polling |
+| Answers | Answer editor, AI reply assistant (8 styles), 8 story themes, live preview, PNG export, native file share, WhatsApp, X, Facebook, Instagram/Snapchat/TikTok export guides, public or private visibility |
+| Discover | Public answer feed, answer pages with OG images, reactions (4 kinds) |
+| AI (Groq) | Question generator (11 categories), post and story prompts, reply assistant, moderation assistance, message categorisation |
+| Notifications | In-app notifications (new message, reply to a post, reactions, moderation, account), preferences, app badge |
+| Safety | Heuristic and AI flagging, blurred sensitive messages, report queue, warn, suspend or ban, appeals, audit log, retention job |
+| Admin | Overview, reports, users, appeals, analytics, platform settings, roles, audit log, break-glass sender lookup |
+| PWA | Installable on Android and desktop, iOS Add to Home Screen guide, offline fallback, update prompt, shortcuts |
+
+## Explicitly out of scope for V1
+
+- **Any identity reveal** (paid or free), "hints", or anything that implies the sender can be unmasked. Consent is recorded *only* to keep that option open for the future (see DATABASE.md).
+- Payments of any kind.
+- Web Push notifications. The notification-channel abstraction is ready (ARCHITECTURE.md).
+- Native app-store apps.
+
+## Non-functional requirements
+
+- Mobile-first, from 320px up to wide desktops, with safe areas and touch targets of at least 44px.
+- Fast on ordinary mobile data: server rendering, small JS, self-hosted fonts, images resized on the device before upload.
+- WCAG AA contrast, keyboard and screen-reader support, and respect for reduced-motion settings.

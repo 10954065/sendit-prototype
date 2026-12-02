@@ -1,0 +1,49 @@
+# Security
+
+## Threat model
+
+Lowkie's two main risks:
+
+1. **De-anonymisation.** A recipient, an attacker or a curious insider learning who sent a message.
+2. **Abuse.** Harassment, threats, spam and bot floods sent under the cover of anonymity.
+
+## Controls
+
+| Area | Control |
+|---|---|
+| Sender identity isolation | Sender data lives only in `message_private_senders` and `message_consent_records`. Recipient queries never touch them (DATABASE.md → Privacy model). API responses for sending reveal nothing. |
+| Consent | Explicit, versioned, append-only. Enforced by database triggers: Anonymous Forever can't change, and guests can't be made revealable. No reveal or payment feature exists. |
+| Staff access to identity | `POST /api/admin/sender-lookup`: admin only, a written justification of at least 20 characters, a permanent `audit_logs` entry. Returns the account and consent only; IP hashes and devices are never shown. |
+| Authentication | Better Auth: scrypt password hashing, `httpOnly` + `SameSite=Lax` + `Secure` cookies, database-backed rate limits on sign-in, sign-up and reset, sessions revoked on password reset and on ban, no account enumeration on reset. |
+| Authorization | Server-side guards on every page and route (`src/server/auth/viewer.ts`). Every inbox, answer and post query is scoped to the caller, and non-owners get **404** (no enumeration). Staff roles are checked per action (moderator vs admin). Hiding a button is never the only control. |
+| CSRF | Same-origin `Origin` check on all mutating JSON routes (`route()`), and `SameSite=Lax` cookies. Better Auth applies its own origin checks. |
+| XSS | React escaping everywhere, no `dangerouslySetInnerHTML`. Nonce-based CSP with `strict-dynamic` (`src/proxy.ts`). `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`. |
+| Headers | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, HSTS (production), `COOP`. API responses get `default-src 'none'` and `no-store`. |
+| Input validation | zod on every input. Control and bidirectional-text characters are stripped. Length caps are enforced in both the schema and the database. |
+| SQL injection | Drizzle's parameterised queries and `sql` templates only; LIKE wildcards are escaped. |
+| Bots and spam | Signed compose token (rejects direct POSTs and instant submits), honeypot field, per-IP, per-recipient and per-user rate limits, scoped idempotency nonce, duplicate-content guard. |
+| Blocking | By account for registered senders. By IP hash for guests, which expires after 30 days because carrier CGNAT and campus Wi-Fi share IPs. |
+| Uploads | Size cap with Content-Length required, magic-byte sniffing, decoding with a pixel limit, **re-encoding to WebP with sharp** (strips EXIF/GPS and polyglot payloads), served with `nosniff`. |
+| Redirects | `safeNext()` parses with the URL standard and keeps redirects on the same origin, blocking `//`, backslash and control-character tricks. Short links only redirect to internal paths built from database values. |
+| Secrets | Server-only env module (`import "server-only"`). No secret uses a `NEXT_PUBLIC_` prefix. `GROQ_API_KEY` is used only in `src/server/ai/groq.ts`. |
+| Moderation | Heuristics and AI only *flag, blur or hold for review*. Account penalties are made by people and can be appealed. Every staff action is audited. Moderators can't ban or reverse bans. |
+| Client IP | Taken from the platform-set `x-real-ip` (Vercel), falling back to `x-forwarded-for` only in development. If you self-host behind another proxy, make it overwrite `x-real-ip`. |
+| Privacy | IPs are stored only as an HMAC (`HASH_SECRET`), nulled after 90 days. Visit counts use a daily-rotating hash. Share analytics record no identifiers. Data export and deletion are self-service. |
+
+## Verified by tests
+
+- `tests/integration/messaging.test.ts`: no sender fields in inbox items; the consent triggers; inbox IDOR returns 404; blocks; rate limits; idempotency.
+- `tests/integration/security-fixes.test.ts`: moderators can't reverse bans; nonce reuse; concurrent report resolution.
+- `tests/e2e/security.spec.ts`: cross-user API access returns 404; unauthenticated access returns 401; CSRF returns 403; forged tokens and honeypots are rejected; XSS payloads render as text; security headers and CSP; upload type checks; cron secret; offline sends are never reported as sent.
+- `tests/unit/safe-next.test.ts`: open-redirect vectors.
+
+## Reporting a vulnerability
+
+Email security@lowkie.app (set this mailbox up before launch). Please don't test against other users' accounts.
+
+## Known limitations and next steps
+
+- Anonymity is protection from other users, not from lawful process. The Privacy Policy says so.
+- Consider a managed bot challenge (for example Vercel BotID or Cloudflare Turnstile) on `/send` if abuse grows.
+- Add Web Push only with contextual permission prompts.
+- Set up error monitoring and alerting (for example Sentry) and log drains, and review the audit logs regularly.
