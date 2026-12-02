@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout, computePromptLayout, fitText, SAFE_BOTTOM, SAFE_TOP, SIDE_MARGIN, wrapText, type Measure } from "@/lib/story-card/layout";
+import { getStoryTheme, STORY_THEME_IDS } from "@/lib/story-card/themes";
+
+// Deterministic fake: every character is 0.55em wide.
+const measure: Measure = (text, size) => text.length * size * 0.55;
+
+describe("wrapText", () => {
+  it("wraps on word boundaries within maxWidth", () => {
+    const lines = wrapText("the quick brown fox jumps over the lazy dog", 200, 20, 400, measure);
+    for (const l of lines) expect(measure(l, 20, 400)).toBeLessThanOrEqual(200);
+    expect(lines.join(" ")).toBe("the quick brown fox jumps over the lazy dog");
+  });
+  it("breaks words longer than a line", () => {
+    const lines = wrapText("a".repeat(100), 110, 20, 400, measure);
+    expect(lines.length).toBeGreaterThan(1);
+    for (const l of lines) expect(measure(l, 20, 400)).toBeLessThanOrEqual(110);
+  });
+  it("preserves explicit newlines", () => {
+    expect(wrapText("one\ntwo", 1000, 20, 400, measure)).toEqual(["one", "two"]);
+  });
+});
+
+describe("fitText", () => {
+  it("uses the largest size that fits", () => {
+    const r = fitText("short", { maxWidth: 900, maxHeight: 500, maxSize: 80, minSize: 30, lineHeight: 1.2, weight: 700 }, measure);
+    expect(r.fontSize).toBe(80);
+    expect(r.truncated).toBe(false);
+  });
+  it("shrinks long text and never exceeds maxHeight", () => {
+    const r = fitText("word ".repeat(120), { maxWidth: 900, maxHeight: 600, maxSize: 80, minSize: 30, lineHeight: 1.2, weight: 700 }, measure);
+    expect(r.fontSize).toBeLessThan(80);
+    expect(r.height).toBeLessThanOrEqual(600);
+  });
+  it("ellipsizes when even the minimum size overflows", () => {
+    const r = fitText("word ".repeat(1000), { maxWidth: 500, maxHeight: 200, maxSize: 60, minSize: 30, lineHeight: 1.2, weight: 700 }, measure);
+    expect(r.truncated).toBe(true);
+    expect(r.lines.at(-1)?.endsWith("…")).toBe(true);
+    expect(r.height).toBeLessThanOrEqual(200);
+  });
+});
+
+describe("computeCardLayout", () => {
+  it("is a 1080x1920 (9:16) canvas", () => {
+    expect(CARD_WIDTH / CARD_HEIGHT).toBeCloseTo(9 / 16);
+  });
+  it.each([
+    ["tiny", "ok"],
+    ["What's the one thing you'd change about our friendship if you could? Be honest!", "Honestly? Nothing. Maybe that you'd reply to my texts faster 😂 love you though."],
+    ["q ".repeat(400), "a ".repeat(500)],
+  ])("keeps all content inside the safe area (%#)", (question, answer) => {
+    for (const showCta of [true, false]) {
+      const l = computeCardLayout({ question, answer, showCta, answerWeight: 800 }, measure);
+      expect(l.questionCard.y).toBeGreaterThanOrEqual(SAFE_TOP);
+      expect(l.questionCard.x).toBe(SIDE_MARGIN);
+      expect(l.questionCard.x + l.questionCard.width).toBeLessThanOrEqual(CARD_WIDTH - SIDE_MARGIN);
+      const answerBottom = l.answer.y + l.answer.height;
+      const limit = l.cta ? l.cta.y : SAFE_BOTTOM;
+      expect(answerBottom).toBeLessThanOrEqual(limit);
+      if (l.cta) expect(l.cta.y + l.cta.height).toBeLessThanOrEqual(SAFE_BOTTOM);
+    }
+  });
+});
+
+describe("themes", () => {
+  it("provides all 8 required themes", () => {
+    expect(STORY_THEME_IDS).toEqual(expect.arrayContaining(["minimal", "gradient", "dark", "light", "colourful", "romantic", "playful", "bold"]));
+  });
+  it("falls back to gradient for unknown themes", () => {
+    expect(getStoryTheme("nope").id).toBe("gradient");
+  });
+});
+
+describe("computePromptLayout (post cards)", () => {
+  it.each(["whats up guys", "confession time 🤫 tell me your deepest secret", "w ".repeat(60)])("keeps the post inside the safe area: %#", (text) => {
+    const l = computePromptLayout(text, measure);
+    expect(l.card.y).toBeGreaterThanOrEqual(SAFE_TOP);
+    expect(l.card.x + l.card.width).toBeLessThanOrEqual(CARD_WIDTH - SIDE_MARGIN);
+    expect(l.replyBox.y + l.replyBox.height).toBeLessThanOrEqual(l.card.y + l.card.height);
+    expect(l.card.y + l.card.height).toBeLessThanOrEqual(l.cta.y);
+    expect(l.cta.y + l.cta.height).toBeLessThanOrEqual(SAFE_BOTTOM);
+  });
+  it("uses a big font for short posts", () => {
+    expect(computePromptLayout("whats up guys", measure).prompt.fontSize).toBeGreaterThanOrEqual(80);
+  });
+});
