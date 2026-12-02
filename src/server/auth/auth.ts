@@ -1,0 +1,125 @@
+import "server-only";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { eq } from "drizzle-orm";
+import { APP_NAME } from "@/lib/constants";
+import { getDb } from "@/server/db";
+import { account, profiles, rateLimit, session, user, verification } from "@/server/db/schema";
+import { sendEmail } from "@/server/email";
+import { appUrl, isEmailConfigured, serverEnv } from "@/server/env";
+import { getSettings } from "@/server/services/settings";
+
+function authRateMultiplier(): number {
+  const m = Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1);
+  return Number.isFinite(m) && m > 0 ? m : 1;
+}
+
+function createAuth() {
+  const env = serverEnv();
+  const m = authRateMultiplier();
+  return betterAuth({
+    appName: APP_NAME,
+    baseURL: appUrl(),
+    secret: env.BETTER_AUTH_SECRET,
+    trustedOrigins: [appUrl()],
+    database: drizzleAdapter(getDb(), {
+      provider: "pg",
+      schema: { user, session, account, verification, rateLimit },
+    }),
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
+      autoSignIn: true,
+      // Only enforce verification when we can actually deliver email.
+      requireEmailVerification: isEmailConfigured(),
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user: u, url }) => {
+        await sendEmail({
+          to: u.email,
+          subject: `Reset your ${APP_NAME} password`,
+          heading: "Reset your password",
+          body: "Tap the button below to choose a new password. This link expires in 1 hour.",
+          actionLabel: "Choose a new password",
+          actionUrl: url,
+        });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 60 * 60 * 24,
+      sendVerificationEmail: async ({ user: u, url }) => {
+        await sendEmail({
+          to: u.email,
+          subject: `Verify your email for ${APP_NAME}`,
+          heading: "Confirm your email",
+          body: "One tap and you're in. Confirming your email keeps your account recoverable.",
+          actionLabel: "Verify email",
+          actionUrl: url,
+        });
+      },
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+      cookieCache: { enabled: true, maxAge: 60 * 5 },
+    },
+    rateLimit: {
+      enabled: env.NODE_ENV === "production",
+      storage: "database",
+      modelName: "rateLimit",
+      window: 60,
+      max: Math.ceil(100 * m),
+      customRules: {
+        "/sign-in/email": { window: 60, max: Math.ceil(6 * m) },
+        "/sign-up/email": { window: 3600, max: Math.ceil(10 * m) },
+        "/request-password-reset": { window: 3600, max: Math.ceil(5 * m) },
+        "/send-verification-email": { window: 3600, max: Math.ceil(5 * m) },
+      },
+    },
+    advanced: {
+      cookiePrefix: "lowkie",
+      useSecureCookies: env.NODE_ENV === "production" && appUrl().startsWith("https://"),
+      defaultCookieAttributes: { sameSite: "lax", httpOnly: true },
+      ipAddress: { ipAddressHeaders: ["x-real-ip", "x-forwarded-for"] },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async () => {
+            const settings = await getSettings();
+            if (!settings.registrationOpen) {
+              throw new APIError("FORBIDDEN", { message: "Sign-ups are paused right now. Please try again later." });
+            }
+          },
+        },
+      },
+      session: {
+        create: {
+          before: async (s) => {
+            const profile = await getDb().query.profiles.findFirst({
+              where: eq(profiles.userId, s.userId),
+              columns: { status: true },
+            });
+            if (profile?.status === "banned") {
+              throw new APIError("FORBIDDEN", { message: "This account has been banned for violating our community guidelines." });
+            }
+          },
+        },
+      },
+    },
+    plugins: [nextCookies()],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+const globalForAuth = globalThis as unknown as { __lowkieAuth?: Auth };
+
+export function getAuth(): Auth {
+  if (!globalForAuth.__lowkieAuth) globalForAuth.__lowkieAuth = createAuth();
+  return globalForAuth.__lowkieAuth;
+}
