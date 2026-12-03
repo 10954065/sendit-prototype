@@ -154,10 +154,15 @@ export function ReplyShareStudio({ messageId, reply, prompt, target, sharedCode 
   async function openShare() {
     setIsRendering(true);
     try {
-      if (mode === "link" && !(await ensurePublicLink())) return;
-      const [{ renderReplyCard }, { canvasToBlob }] = await Promise.all([loadReplyCard(), loadRender()]);
-      const canvas = await renderReplyCard(input);
-      setBlob(await canvasToBlob(canvas));
+      // Making the link (a server call) and drawing the image don't depend on each other: do both at once.
+      const linkReady = mode === "link" ? ensurePublicLink() : Promise.resolve("none");
+      const image = (async () => {
+        const [{ renderReplyCard }, { canvasToBlob }] = await Promise.all([loadReplyCard(), loadRender()]);
+        return canvasToBlob(await renderReplyCard(input));
+      })();
+      const [code, blobOut] = await Promise.all([linkReady, image]);
+      if (!code) return; // the link failed; ensurePublicLink already told the user
+      setBlob(blobOut);
       setShareOpen(true);
     } catch (e) {
       toast.show(e instanceof Error ? e.message : "Couldn't create the image", { tone: "error" });
