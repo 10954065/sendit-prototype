@@ -132,7 +132,7 @@ export const shareEventSchema = z.object({
   target: z.enum(["answer", "profile", "link", "prompt"]),
   channel: z.enum([
     "download", "native", "whatsapp", "copy_link", "instagram_export",
-    "snapchat_export", "tiktok_export", "x", "facebook",
+    "snapchat_export", "tiktok_export", "x", "facebook", "telegram", "sms",
   ]),
   answerId: z.uuid().optional(),
 });

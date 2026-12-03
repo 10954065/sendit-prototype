@@ -67,6 +67,7 @@ export const RULES = {
   avatarUpload: { name: "avatar:user", limit: 10, windowSeconds: 3600 },
   postPhotoUpload: { name: "post-photo:user", limit: 30, windowSeconds: 3600 },
   shareEvents: { name: "share:ip", limit: 120, windowSeconds: 3600 },
+  replyShare: { name: "reply-share:user", limit: 60, windowSeconds: 3600 },
   exportData: { name: "export:user", limit: 5, windowSeconds: 3600 },
 } satisfies Record<string, RateLimitRule>;
 

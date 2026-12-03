@@ -92,6 +92,12 @@ export const messages = pgTable(
     pinnedAt: timestamp("pinned_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    /**
+     * Set when the recipient shares this reply publicly (/r/[code]) so whoever taps the
+     * story link can read it. Null = private. The recipient can turn it off any time.
+     */
+    shareCode: varchar("share_code", { length: 12 }).unique(),
+    sharedAt: timestamp("shared_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

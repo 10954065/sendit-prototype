@@ -174,9 +174,11 @@ export function PostStudio({ username }: { username: string }) {
           filename={`lowkie-post-${created.code}.png`}
           target="prompt"
           title="Share your post"
-          description="Post the image to your story with the link. Replies are anonymous."
+          description="Snapchat opens your camera with your post as a card and the link attached. Chats show this preview."
           link={postLink}
           stickerLink={postLink}
+          snapLink={`${publicAppUrl()}/send/${username}?p=${created.code}&src=snapchat`}
+          preview={{ image: `/api/og/prompt/${created.code}`, title: created.text, description: `Reply anonymously to @${username} on Lowkie`, url: postLink }}
           caption={`${created.text} 👀 Reply anonymously:`}
           copyLabel="Copy post + link"
         />

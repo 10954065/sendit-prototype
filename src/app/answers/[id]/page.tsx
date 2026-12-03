@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AnswerCard } from "@/components/answer/answer-card";
 import { ReportButton } from "@/components/moderation/report-button";
 import { JsonLd } from "@/components/seo/json-ld";
+import { SnapchatSticker } from "@/components/seo/snapchat-sticker";
 import { publicAppUrl } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/button";
 import { getViewer } from "@/server/auth/viewer";
@@ -36,6 +37,7 @@ export default async function AnswerPage({ params }: Props) {
   const base = publicAppUrl();
   return (
     <div className="mx-auto max-w-lg space-y-5 py-6">
+      <SnapchatSticker kind="answer" id={answer.id} />
       <JsonLd
         data={{
           "@context": "https://schema.org",

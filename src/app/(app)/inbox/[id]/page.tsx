@@ -42,7 +42,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
       </article>
       <MessageActions id={message.id} pinned={Boolean(message.pinnedAt)} archived={Boolean(message.archivedAt)} />
       {message.sensitive ? null : (
-        <ReplyShareStudio messageId={message.id} reply={message.body} prompt={message.promptText} link={shareLink} target={post?.active ? "prompt" : "link"} />
+        <ReplyShareStudio messageId={message.id} reply={message.body} prompt={message.promptText} link={shareLink} target={post?.active ? "prompt" : "link"} sharedCode={message.shareCode} appOrigin={appUrl()} />
       )}
       {viewer.profile.status === "suspended" ? (
         <p className="rounded-2xl bg-coral-soft p-4 text-sm font-semibold">Answering is paused while your account is suspended.</p>

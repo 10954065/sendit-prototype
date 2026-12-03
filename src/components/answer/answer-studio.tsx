@@ -163,6 +163,10 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
           description="Your 1080×1920 story card is ready."
           link={visibility === "public" ? `${publicAppUrl()}/answers/${answerId}` : `${publicAppUrl()}/send/${username}?src=story`}
           stickerLink={`${publicAppUrl()}/send/${username}?src=story`}
+          snapLink={visibility === "public" ? `${publicAppUrl()}/answers/${answerId}` : `${publicAppUrl()}/send/${username}?src=snapchat`}
+          preview={visibility === "public"
+            ? { image: `/answers/${answerId}/opengraph-image`, title: `@${username} answered an anonymous message`, description: question, url: `${publicAppUrl()}/answers/${answerId}` }
+            : { image: `/u/${username}/opengraph-image`, title: `Send @${username} an anonymous message`, url: `${publicAppUrl()}/send/${username}` }}
           caption="Answered on Lowkie 👀 Send me an anonymous message:"
           copyLabel={visibility === "public" ? "Copy answer link" : "Copy my anonymous link"}
         />

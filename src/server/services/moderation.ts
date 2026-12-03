@@ -17,10 +17,17 @@ const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 async function resolveTarget(targetType: ReportTarget, targetId: string, reporterId: string | null) {
   const db = getDb();
   if (targetType === "message") {
+    const m = isUuid(targetId) ? await db.query.messages.findFirst({ where: eq(messages.id, targetId) }) : undefined;
+    // Your own inbox message: the anonymous sender is the subject, not you.
+    if (m && reporterId && m.recipientId === reporterId) return { ownerId: null as string | null, snapshot: m.body };
+    // A reply its recipient shared publicly (/r/[code]): anyone who can see it may report it,
+    // and the person who chose to publish it is accountable for it.
+    if (m?.shareCode && !m.deletedAt) {
+      const context = m.promptText ? `Shared reply to: ${m.promptText}\n` : "Shared reply\n";
+      return { ownerId: m.recipientId as string | null, snapshot: `${context}${m.body}` };
+    }
     if (!reporterId) throw forbidden("Sign in to report a message.");
-    const m = isUuid(targetId) ? await db.query.messages.findFirst({ where: and(eq(messages.id, targetId), eq(messages.recipientId, reporterId)) }) : undefined;
-    if (!m) throw notFound("Message");
-    return { ownerId: null as string | null, snapshot: m.body };
+    throw notFound("Message");
   }
   if (targetType === "answer") {
     const a = isUuid(targetId) ? await db.query.answers.findFirst({ where: eq(answers.id, targetId) }) : undefined;

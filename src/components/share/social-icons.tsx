@@ -13,6 +13,7 @@ export const SOCIAL_BRANDS: Record<SocialNetwork, { label: string; background: s
   tiktok: { label: "TikTok", background: "#000000", foreground: "#FFFFFF" },
   x: { label: "X", background: "#000000", foreground: "#FFFFFF" },
   facebook: { label: "Facebook", background: "#0866FF", foreground: "#FFFFFF" },
+  telegram: { label: "Telegram", background: "#26A5E4", foreground: "#FFFFFF" },
 };
 
 export function SocialGlyph({ network, className }: { network: SocialNetwork; className?: string }) {

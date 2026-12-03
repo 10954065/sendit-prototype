@@ -10,7 +10,7 @@ PostgreSQL 15+ (Neon in production) via Drizzle ORM. The schema lives in `src/se
 | `profiles` | Username (unique, lowercase), display name, bio, send-page prompt, avatar (re-encoded WebP stored as `bytea`), toggles, account status, referral |
 | `anonymous_links` | Revocable short codes for `/s/<code>`; at most one active per user (partial unique index) |
 | `prompts` | Posts with their own `/p/<code>` link, theme and open/closed state |
-| `messages` | Inbox records. **No sender information.** Body, status (`visible`/`held`/`removed`), category, sensitive flag, read/pin/archive/delete timestamps, `prompt_id` + `prompt_text` snapshot |
+| `messages` | Inbox records. **No sender information.** Body, status (`visible`/`held`/`removed`), category, sensitive flag, read/pin/archive/delete timestamps, `prompt_id` + `prompt_text` snapshot, `share_code` + `shared_at` while the recipient shares it publicly at `/r/:code` (unique; null = private) |
 | `message_private_senders` | **Private.** Sender type (guest/registered), sender user id, HMAC of the IP, idempotency nonce, content hash |
 | `message_consent_records` | **Private, append-only.** Consent choice, version, explicit flag and timestamp for registered senders |
 | `blocks` | Recipient blocks, by account (registered senders) or IP hash (guests, expires after 30 days) |

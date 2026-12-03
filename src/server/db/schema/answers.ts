@@ -25,6 +25,8 @@ export const shareChannel = pgEnum("share_channel", [
   "tiktok_export",
   "x",
   "facebook",
+  "telegram",
+  "sms",
 ]);
 export const shareTarget = pgEnum("share_target", ["answer", "profile", "link", "prompt"]);
 

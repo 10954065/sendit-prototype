@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AnswerFeed } from "@/components/answer/answer-feed";
 import { ReportButton } from "@/components/moderation/report-button";
 import { JsonLd } from "@/components/seo/json-ld";
+import { SnapchatSticker } from "@/components/seo/snapchat-sticker";
 import { ShareProfileButton } from "@/components/share/share-profile-button";
 import { publicAppUrl } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
@@ -38,6 +39,7 @@ export default async function ProfilePage({ params }: Props) {
   const base = publicAppUrl();
   return (
     <div className="space-y-6 py-6">
+      <SnapchatSticker kind="profile" id={profile.username} />
       <JsonLd
         data={{
           "@context": "https://schema.org",

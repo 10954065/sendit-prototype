@@ -7,7 +7,8 @@ import { ActionTile, SocialTile } from "./social-icons";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
-import { canNativeShare, copyText, facebookUrl, haptic, nativeShare, shareImageToApp, smsUrl, snapchatUrl, trackShare, whatsappUrl, xUrl, type StoryApp } from "@/lib/share";
+import { canNativeShare, copyText, facebookUrl, haptic, nativeShare, openSnapchat, shareImageToApp, smsUrl, telegramUrl, trackShare, whatsappUrl, xUrl, type StoryApp } from "@/lib/share";
+import { LinkPreview } from "./link-preview";
 import { canvasToBlob, renderPromptCard } from "@/lib/story-card/render";
 import { publicAppUrl } from "@/lib/utils";
 
@@ -90,6 +91,13 @@ Reply anonymously on Lowkie:`;
   async function toApp(app: StoryApp) {
     const appLink = `${shortLink}?src=${app}`;
     const { channel } = COPY_HINTS[app];
+    if (app === "snapchat") {
+      // Like sharing from X: Snapchat's camera opens with your card and the link attached.
+      haptic();
+      trackShare({ target: "link", channel });
+      openSnapchat(`${link}?src=snapchat`);
+      return;
+    }
     const done = () => {
       haptic();
       trackShare({ target: "link", channel });
@@ -104,11 +112,6 @@ Reply anonymously on Lowkie:`;
       const r = await nativeShare({ text: shareText, url: appLink });
       if (r === "shared") return done();
       if (r === "cancelled") return;
-    }
-    if (app === "snapchat") {
-      window.open(snapchatUrl(appLink), "_blank", "noopener,noreferrer");
-      trackShare({ target: "link", channel });
-      return;
     }
     await copyFor(app);
   }
@@ -142,17 +145,19 @@ Reply anonymously on Lowkie:`;
         </div>
       </div>
       <div className="space-y-3 border-t-2 border-ink bg-cream p-3 text-[#16121F]">
+        <LinkPreview compact preview={{ image: `/u/${username}/opengraph-image`, title: `Send @${username} an anonymous message`, description: prompt, url: link }} className="border-ink/20 bg-white" />
         {native ? (
           <Button block variant="primary" onClick={share}><Share2 className="size-4" /> Share my link</Button>
         ) : null}
-        <div className="grid grid-cols-4 gap-x-1 gap-y-2 sm:grid-cols-7" role="group" aria-label="Share your link on">
+        <div className="grid grid-cols-4 gap-x-1 gap-y-2 sm:grid-cols-8" role="group" aria-label="Share your link on">
           <SocialTile network="whatsapp" href={whatsappUrl(`${shareText} ${shortLink}?src=whatsapp`)} onClick={() => trackShare({ target: "link", channel: "whatsapp" })} testId="link-whatsapp" />
           <SocialTile network="instagram" ariaLabel="Share your link to Instagram" onClick={() => void toApp("instagram")} testId="link-instagram" />
           <SocialTile network="snapchat" ariaLabel="Share your link to Snapchat" onClick={() => void toApp("snapchat")} testId="link-snapchat" />
           <SocialTile network="tiktok" ariaLabel="Share your link to TikTok" onClick={() => void toApp("tiktok")} testId="link-tiktok" />
           <SocialTile network="x" ariaLabel="Post your link on X" href={xUrl(shareText, `${shortLink}?src=x`)} onClick={() => trackShare({ target: "link", channel: "x" })} testId="link-x" />
           <SocialTile network="facebook" href={facebookUrl(`${shortLink}?src=facebook`)} onClick={() => trackShare({ target: "link", channel: "facebook" })} testId="link-facebook" />
-          <ActionTile icon={<MessageSquare className="size-6" />} label="Messages" href={smsUrl(`${shareText} ${shortLink}?src=sms`)} testId="link-sms" />
+          <SocialTile network="telegram" href={telegramUrl(shareText, `${shortLink}?src=telegram`)} onClick={() => trackShare({ target: "link", channel: "telegram" })} testId="link-telegram" />
+          <ActionTile icon={<MessageSquare className="size-6" />} label="Messages" href={smsUrl(`${shareText} ${shortLink}?src=sms`)} onClick={() => trackShare({ target: "link", channel: "sms" })} testId="link-sms" />
         </div>
       </div>
       {code ? (

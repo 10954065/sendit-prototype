@@ -69,3 +69,10 @@ Email security@lowkie.app (set this mailbox up before launch). Please don't test
 - Photos are public only while the post is open and the owner is active. Closing, removing after a report, or banning hides them within the short cache window (10 minutes at most).
 - Moderators see a reported post's photo on the report page through a staff-only, uncached route.
 - Images are not screened by the text moderation pipeline. Reports are the safety net: every post with a photo has a "Report this post" button on its link page.
+
+## Shared reply links (/r/:code)
+
+- Only the recipient can make a reply public, and only by choosing "With my link" when sharing it. Messages flagged as possibly harmful, or held or removed by moderation, can't be shared, and a shared one disappears as soon as it is removed, deleted, or its owner is suspended.
+- The page, preview image and Snapchat sticker show only the reply text, the question it answered and the recipient's public profile. Nothing about the sender is ever read for them.
+- Codes are 8 random characters, so they can't be guessed. Pages are `noindex`, and the recipient can turn a link off at any time (it then returns 404).
+- Anyone who can see a shared reply can report it, and the recipient who published it is the accountable owner in the report queue.

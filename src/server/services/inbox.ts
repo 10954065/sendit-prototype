@@ -22,6 +22,8 @@ export interface InboxItem {
   answerVisibility: "private" | "public" | null;
   promptId: string | null;
   promptText: string | null;
+  /** Public reply link code (/r/[code]) while you share it; null = private. */
+  shareCode: string | null;
 }
 
 const inboxColumns = {
@@ -37,12 +39,13 @@ const inboxColumns = {
   answerVisibility: answers.visibility,
   promptId: messages.promptId,
   promptText: messages.promptText,
+  shareCode: messages.shareCode,
 };
 
 type Row = {
   id: string; body: string; createdAt: Date; readAt: Date | null; pinnedAt: Date | null; archivedAt: Date | null;
   category: MessageCategory | null; sensitive: boolean; answerId: string | null; answerVisibility: "private" | "public" | null;
-  promptId: string | null; promptText: string | null;
+  promptId: string | null; promptText: string | null; shareCode: string | null;
 };
 
 function toItem(r: Row): InboxItem {

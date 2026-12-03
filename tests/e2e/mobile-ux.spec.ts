@@ -1,6 +1,9 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { BASE, createAccount, grantRole, sendViaUi, stubNativeShare } from "./helpers";
+import { BASE, createAccount, grantRole, pngSize, sendViaUi, stubNativeShare } from "./helpers";
+
+/** Stands in for snapchat.com so tests can see exactly where the Snapchat button goes. */
+const SNAPCHAT = /^https:\/\/(www\.)?snapchat\.com\/.*/;
 
 /** A real touch swipe through Chrome's input pipeline (fires touchstart/move/end like a finger). */
 async function swipe(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, steps = 8) {
@@ -152,17 +155,26 @@ test("one-tap sharing like NGL: story apps get the image via the phone's share m
   expect(downloads).toBe(0);
   await page.keyboard.press("Escape");
 
-  // Link card: Snapchat gets a story image of the send-page prompt, link (with source tag) copied.
+  // Link card: a preview of the link, then Instagram gets a story image of the prompt, link copied.
   await page.goto("/home");
+  await expect(page.getByTestId("link-preview")).toContainText(`Send @${owner.username} an anonymous message`);
   await page.waitForTimeout(1500); // the story image is prepared in the background
-  await page.getByTestId("link-snapchat").click();
+  await page.getByTestId("link-instagram").click();
   // The navigation above loaded a fresh page, so the recorded shares start over.
   await expect.poll(async () => (await shares()).length).toBe(1);
   const linkShare = (await shares())[0];
   expect(linkShare?.files?.[0]?.name).toBe("lowkie-link.png");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/(s|send)/.+src=snapchat`));
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/(s|send)\/.+src=instagram/);
   await expect(page.getByTestId("link-sms")).toHaveAttribute("href", new RegExp(`^sms:.*${owner.username}|^sms:.*%2Fs%2F`));
+  await expect(page.getByTestId("link-telegram")).toHaveAttribute("href", /^https:\/\/t\.me\/share\/url\?url=/);
   expect(downloads).toBe(0);
+
+  // Snapchat works like sharing from X: its camera opens with the link attached (Creative Kit web link).
+  await ctx.route(SNAPCHAT, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Snapchat</title>" }));
+  await page.getByTestId("link-snapchat").click();
+  await page.waitForURL(/snapchat\.com\/scan/);
+  const attached = new URL(page.url()).searchParams.get("attachmentUrl") ?? "";
+  expect(attached.endsWith(`/send/${owner.username}?src=snapchat`)).toBe(true);
   await ctx.close();
 });
 
@@ -187,11 +199,48 @@ test("share a reply without answering: with link or reply only, over a camera ph
   const studio = page.getByTestId("reply-share-studio");
   await expect(studio).toBeVisible();
 
-  // "With my link" (default): WhatsApp gets the post's own link.
+  // "With my link" (default): the reply gets its own public page, previewed before sharing.
   await studio.getByTestId("reply-share").click();
-  await expect(page.getByTestId("share-whatsapp")).toHaveAttribute("href", new RegExp(`%2Fp%2F${code}`));
+  await expect(page.getByTestId("share-whatsapp")).toHaveAttribute("href", /%2Fr%2F[a-z0-9]{8}/);
+  const preview = page.locator("dialog[open]").getByTestId("link-preview");
+  await expect(preview).toContainText("i still sleep with my childhood teddy bear");
+  await expect(preview.locator("img")).toHaveAttribute("src", /^\/api\/og\/reply\/[a-z0-9]{8}$/);
+  const whatsappHref = decodeURIComponent((await page.getByTestId("share-whatsapp").getAttribute("href")) ?? "");
+  const replyLink = whatsappHref.match(/https?:\/\/\S+\/r\/[a-z0-9]{8}/)?.[0] ?? "";
+  expect(replyLink).not.toBe("");
+  const replyPath = new URL(replyLink).pathname;
   await page.locator("dialog[open]").getByRole("button", { name: "Close" }).click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(studio.getByTestId("reply-public-link")).toContainText("/r/");
+
+  // Whoever taps the link reads the reply (no account needed) and can answer the same post.
+  const reader = await browser.newPage({ ...devices["Pixel 7"], baseURL: BASE });
+  await reader.goto(replyPath);
+  await expect(reader.getByTestId("shared-reply-body")).toHaveText("i still sleep with my childhood teddy bear 🧸");
+  await expect(reader.getByTestId("shared-reply-answer")).toHaveAttribute("href", `/p/${code}?src=reply`);
+  expect(await reader.locator('meta[property="og:site_name"]').getAttribute("content")).toBe("Lowkie");
+  const sticker = new URL((await reader.locator('meta[property="snapchat:sticker"]').getAttribute("content")) ?? "");
+  const stickerRes = await reader.request.get(sticker.pathname);
+  expect(stickerRes.headers()["content-type"]).toContain("image/png");
+  expect(pngSize(await stickerRes.body())).toEqual({ width: 400, height: 400 });
+  const ogRes = await reader.request.get(replyPath.replace("/r/", "/api/og/reply/"));
+  expect(pngSize(await ogRes.body())).toEqual({ width: 1200, height: 630 });
+
+  // Snapchat: camera with the reply card and its link attached, like sharing from X.
+  await ctx.route(SNAPCHAT, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Snapchat</title>" }));
+  await studio.getByTestId("reply-share").click();
+  await page.getByTestId("share-snapchat").click();
+  await page.waitForURL(/snapchat\.com\/scan/);
+  expect(new URL(page.url()).searchParams.get("attachmentUrl")).toBe(replyLink);
+  await page.goBack();
+  await expect(studio).toBeVisible();
+
+  // Turning the link off: the page stops showing the reply.
+  await studio.getByTestId("reply-unshare").click();
+  await expect(studio.getByTestId("reply-public-link")).toHaveCount(0);
+  const gone = await reader.goto(replyPath);
+  expect(gone?.status()).toBe(404);
+  await reader.close();
 
   // "Reply only" over a photo from the camera, then one tap to Instagram.
   await studio.getByTestId("reply-mode-reply").click();

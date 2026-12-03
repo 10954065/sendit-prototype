@@ -47,6 +47,8 @@ Auth column key: **public** = no login needed · **user** = signed in and onboar
 | `GET /api/post-photo/:code` | public | | WebP, only for open posts by active accounts; cached 5 to 10 min so removals take effect quickly |
 | `GET /api/admin/post-photo/:promptId` | moderator | | the reported photo, even after removal (`no-store`) |
 | `GET /api/og/prompt/:code` | public | | 1200×630 PNG link preview |
+| `GET /api/og/reply/:code` | public | | 1200×630 PNG link preview of a shared reply |
+| `GET /api/sticker/:kind/:key` | public | `kind` = `reply`, `post`, `profile` or `answer` | 400×400 transparent PNG Snapchat sticker, read from each page's `snapchat:sticker` tag; 404 for anything not public |
 
 ## Messaging
 
@@ -59,6 +61,8 @@ Auth column key: **public** = no login needed · **user** = signed in and onboar
 | `PATCH /api/inbox/:id` | user* | `{ action: read\|unread\|pin\|unpin\|archive\|unarchive }` | |
 | `DELETE /api/inbox/:id` | user* | | soft delete (purged after 30 days) |
 | `POST /api/inbox/:id/block` | user* | | blocks the sender without revealing them |
+| `POST /api/inbox/:id/share` | user* | | `{ code, url }`: gives the reply a public page at `/r/:code` (same code every time; 409 for flagged or held messages; 60 per hour) |
+| `DELETE /api/inbox/:id/share` | user* | | turns the public reply page off (it then returns 404) |
 | `DELETE /api/settings/blocks` | user* | | removes all of your blocks |
 
 Common `POST /api/messages` errors: `404 not_found`, `403 not_accepting`/`blocked`/`guests_disabled`/`suspended`, `400 invalid_token`/`expired_token`/`rejected`, `429 too_fast`/`rate_limited`, `409 duplicate`/`duplicate_request`, `410 post_closed`, `422 consent_not_confirmed`/`consent_requires_account`/`self_send`, `503 maintenance`.

@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { LogoMark } from "@/components/brand/logo";
 import { ReportButton } from "@/components/moderation/report-button";
+import { SnapchatSticker } from "@/components/seo/snapchat-sticker";
 import { PostPhotoFrame } from "@/components/posts/post-photo-frame";
 import { SendForm } from "@/components/send/send-form";
 import { PublicHeader } from "@/components/shell/public-chrome";
@@ -62,6 +63,7 @@ export default async function SendPage({ params, searchParams }: Props) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[radial-gradient(circle_at_20%_0%,var(--color-coral-soft),transparent_45%),radial-gradient(circle_at_100%_30%,var(--color-lime-soft),transparent_40%)]">
+      {activePost ? <SnapchatSticker kind="post" id={activePost.code} /> : <SnapchatSticker kind="profile" id={profile.username} />}
       <PublicHeader signedIn={Boolean(viewer)} />
       <main className="mx-auto w-full max-w-lg flex-1 px-safe pb-safe pt-6">
         {postPhoto && activePost ? (

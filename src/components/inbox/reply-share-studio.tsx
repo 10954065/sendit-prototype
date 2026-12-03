@@ -1,10 +1,12 @@
 "use client";
 
-import { Camera, ImageIcon, Link2, MessageSquareQuote, MoveVertical, Share2, X } from "lucide-react";
+import { Camera, Globe, ImageIcon, Link2, MessageSquareQuote, MoveVertical, Share2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ShareSheet } from "@/components/answer/share-sheet";
 import { ThemePicker } from "@/components/answer/theme-picker";
 import { usePostPhoto } from "@/components/posts/post-photo-picker";
+import type { LinkPreviewInfo } from "@/components/share/link-preview";
+import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { DEFAULT_REPLY_POSITION } from "@/lib/story-card/layout";
@@ -27,6 +29,10 @@ type Props = {
   link: string;
   /** "prompt" when the reply came in on a post. */
   target: "prompt" | "link";
+  /** This reply's public link code if it's already shared (/r/[code]). */
+  sharedCode?: string | null;
+  /** e.g. https://lowkie.vercel.app, for building the public reply link. */
+  appOrigin: string;
 };
 
 /** Live preview that redraws on every change (no debounce), so dragging the sticker feels direct. */
@@ -77,7 +83,7 @@ function ReplyPreview({ input, onMove }: { input: ReplyCardInput; onMove: (posit
  * Share an anonymous reply as is, without answering it first: with your link (so others
  * answer too) or just the reply, over a style or a photo from the camera or gallery.
  */
-export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Props) {
+export function ReplyShareStudio({ messageId, reply, prompt, link, target, sharedCode = null, appOrigin }: Props) {
   const toast = useToast();
   const [mode, setMode] = useState<Mode>("link");
   const [theme, setTheme] = useState<StoryThemeId>("gradient");
@@ -85,6 +91,8 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Pro
   const [blob, setBlob] = useState<Blob | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [isRendering, setIsRendering] = useState(false);
+  const [publicCode, setPublicCode] = useState<string | null>(sharedCode);
+  const [isUnsharing, setIsUnsharing] = useState(false);
   const cameraInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
   const showError = useCallback((message: string) => toast.show(message, { tone: "error" }), [toast]);
@@ -100,9 +108,36 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Pro
     photo: photo?.card ?? null,
   };
 
+  const publicLink = publicCode ? `${appOrigin}/r/${publicCode}` : null;
+
+  /** "With my link" shares the reply's own page, so whoever taps the story link can read it. */
+  async function ensurePublicLink(): Promise<string | null> {
+    if (publicCode) return publicCode;
+    const res = await api<{ code: string }>(`/api/inbox/${messageId}/share`, { method: "POST" });
+    if (!res.ok || !res.data) {
+      toast.show(res.error?.message ?? "Couldn't make a link for this reply. Try again.", { tone: "error" });
+      return null;
+    }
+    setPublicCode(res.data.code);
+    return res.data.code;
+  }
+
+  async function stopSharing() {
+    setIsUnsharing(true);
+    const res = await api(`/api/inbox/${messageId}/share`, { method: "DELETE" });
+    setIsUnsharing(false);
+    if (!res.ok) {
+      toast.show(res.error?.message ?? "Couldn't turn the link off. Try again.", { tone: "error" });
+      return;
+    }
+    setPublicCode(null);
+    toast.show("Link turned off. Anyone opening it now sees it's no longer shared.", { tone: "success" });
+  }
+
   async function openShare() {
     setIsRendering(true);
     try {
+      if (mode === "link" && !(await ensurePublicLink())) return;
       const canvas = await renderReplyCard(input);
       setBlob(await canvasToBlob(canvas));
       setShareOpen(true);
@@ -131,7 +166,12 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Pro
     );
   }
 
-  const caption = mode === "link" ? `${prompt ?? "Send me anonymous messages"} 👀 Reply anonymously:` : `“${reply}”`;
+  const caption = mode === "link" ? `Someone sent me this anonymously 👀 Read it and send me one:` : `“${reply}”`;
+  // With my link: everything points at the reply's own page. Reply only: just the image (Snapchat gets the image too).
+  const shareTarget = mode === "link" && publicLink ? publicLink : link;
+  const preview: LinkPreviewInfo | null = mode === "link" && publicCode && publicLink
+    ? { image: `/api/og/reply/${publicCode}`, title: `“${reply.length > 70 ? `${reply.slice(0, 69)}…` : reply}”`, description: prompt ? `An anonymous reply to: ${prompt}` : "An anonymous message on Lowkie", url: publicLink }
+    : null;
 
   return (
     <section aria-labelledby="reply-share-title" className="rounded-[2rem] border-2 border-ink bg-surface p-5 shadow-pop" data-testid="reply-share-studio">
@@ -161,7 +201,7 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Pro
       </div>
       <p className="mt-2 px-1 text-xs text-muted">
         {mode === "link"
-          ? "A 🔗 Lowkie pill sits under the reply, like a Spotify share. Your link gets copied to add on it, so people can answer too."
+          ? "The reply gets its own link, like an X post. Snapchat puts it on your camera as a card with the link attached, chats show a preview, and anyone who taps it can read it and answer."
           : "Just the reply, nothing under it. Your link still gets copied if you want a link sticker."}
       </p>
 
@@ -197,6 +237,17 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Pro
         <Share2 className="size-4" /> Share reply
       </Button>
 
+      {publicLink ? (
+        <div className="mt-3 flex items-center gap-2 rounded-2xl bg-surface-2 px-3 py-2 text-xs" data-testid="reply-public-link">
+          <Globe className="size-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">Anyone with the link can read this reply</span>
+            <span className="block truncate text-muted">{publicLink.replace(/^https?:\/\//, "")}</span>
+          </span>
+          <Button size="sm" variant="ghost" onClick={stopSharing} loading={isUnsharing} data-testid="reply-unshare">Turn off</Button>
+        </div>
+      ) : null}
+
       {/* Mounted only once used, so the page never carries a second, unused share sheet. */}
       {blob ? (
       <ShareSheet
@@ -206,9 +257,11 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target }: Pro
         filename={`lowkie-reply-${messageId.slice(0, 8)}.png`}
         target={target}
         title="Share this reply"
-        description={mode === "link" ? "Post the image, then add your copied link as a link sticker on the 🔗 pill." : "Post the image as it is. Your link is copied if you want to add it."}
-        link={link}
-        stickerLink={link}
+        description={mode === "link" ? "Snapchat opens your camera with the reply card and your link attached. Chats get a preview of the reply." : "Post the image as it is. Your link is copied if you want to add it."}
+        link={shareTarget}
+        stickerLink={shareTarget}
+        snapLink={mode === "link" ? publicLink : null}
+        preview={preview}
         caption={caption}
         copyLabel="Copy reply + link"
       />
