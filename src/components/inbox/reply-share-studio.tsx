@@ -10,8 +10,12 @@ import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { DEFAULT_REPLY_POSITION } from "@/lib/story-card/layout";
-import { canvasToBlob } from "@/lib/story-card/render";
-import { renderReplyCard, type ReplyCardInput } from "@/lib/story-card/reply-card";
+import type { ReplyCardInput } from "@/lib/story-card/reply-card";
+import { useNearViewport } from "@/lib/use-near-viewport";
+
+/** Drawing code, loaded only when the preview is about to show or the image is made. */
+const loadReplyCard = () => import("@/lib/story-card/reply-card");
+const loadRender = () => import("@/lib/story-card/render");
 import type { StoryThemeId } from "@/lib/story-card/themes";
 import { cn } from "@/lib/utils";
 
@@ -39,16 +43,20 @@ function ReplyPreview({ input, onMove }: { input: ReplyCardInput; onMove: (posit
   const frame = useRef(0);
   const dragging = useRef(false);
   const key = JSON.stringify({ ...input, photo: input.photo?.key ?? null });
+  // Wait until the preview is about to scroll into view: a 1080×1920 draw is heavy on phones.
+  const near = useNearViewport(canvas);
 
   useEffect(() => {
+    if (!near) return;
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
-      if (canvas.current) void renderReplyCard(input, canvas.current).catch(() => undefined);
+      const el = canvas.current;
+      if (el) void loadReplyCard().then((m) => m.renderReplyCard(input, el)).catch(() => undefined);
     });
     return () => cancelAnimationFrame(frame.current);
     // `key` captures every visual input; `input` itself is a fresh object each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, near]);
 
   function positionFrom(e: React.PointerEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -136,6 +144,7 @@ export function ReplyShareStudio({ messageId, reply, prompt, target, sharedCode 
     setIsRendering(true);
     try {
       if (mode === "link" && !(await ensurePublicLink())) return;
+      const [{ renderReplyCard }, { canvasToBlob }] = await Promise.all([loadReplyCard(), loadRender()]);
       const canvas = await renderReplyCard(input);
       setBlob(await canvasToBlob(canvas));
       setShareOpen(true);

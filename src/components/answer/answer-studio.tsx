@@ -10,7 +10,6 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
 import { AI_REPLY_STYLES, LIMITS, type AiReplyStyle } from "@/lib/constants";
 import { haptic } from "@/lib/share";
-import { canvasToBlob, renderStoryCard } from "@/lib/story-card/render";
 import { STORY_THEME_IDS, type StoryThemeId } from "@/lib/story-card/themes";
 import { cn, publicAppUrl } from "@/lib/utils";
 import { ShareSheet } from "./share-sheet";
@@ -68,6 +67,8 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
     }
     setAnswerId(res.data.id);
     try {
+      // Loaded on demand so the message page opens without the drawing code.
+      const { canvasToBlob, renderStoryCard } = await import("@/lib/story-card/render");
       const canvas = await renderStoryCard({ question, answer: text, themeId: theme, showCta });
       setBlob(await canvasToBlob(canvas));
       setShareOpen(true);

@@ -1,6 +1,5 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
-import sharp from "sharp";
 import { LIMITS } from "@/lib/constants";
 import { getDb } from "@/server/db";
 import { profiles, promptPhotos, prompts } from "@/server/db/schema";
@@ -23,6 +22,8 @@ async function normalizePhoto(bytes: Uint8Array): Promise<{ output: Buffer; widt
   }
   if (!sniffImageMime(bytes)) throw new ApiError(415, "unsupported_type", "Use a PNG, JPEG or WebP photo.");
   try {
+    // Loaded on demand (see profiles.ts setAvatar): keeps sharp out of every page's cold start.
+    const { default: sharp } = await import("sharp");
     const { data, info } = await sharp(bytes, { limitInputPixels: 6000 * 6000 })
       .rotate()
       .resize(MAX_EDGE, MAX_EDGE, { fit: "inside", withoutEnlargement: true })

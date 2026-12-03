@@ -1,6 +1,5 @@
 import "server-only";
 import { and, eq, gt, ne, sql } from "drizzle-orm";
-import sharp from "sharp";
 import { LIMITS } from "@/lib/constants";
 import { normalizeUsername, usernameProblem } from "@/lib/validation";
 import { getDb } from "@/server/db";
@@ -181,6 +180,9 @@ export async function setAvatar(userId: string, bytes: Uint8Array): Promise<stri
   if (!sniffImageMime(bytes)) throw new ApiError(415, "unsupported_type", "Use a PNG, JPEG or WebP image.");
   let output: Buffer;
   try {
+    // Loaded on demand: sharp's native image library is heavy, and almost every page imports
+    // this module, so a top-level import slowed every cold start for a feature few requests use.
+    const { default: sharp } = await import("sharp");
     output = await sharp(bytes, { limitInputPixels: 4096 * 4096 })
       .rotate()
       .resize(256, 256, { fit: "cover" })

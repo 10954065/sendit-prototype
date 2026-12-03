@@ -11,6 +11,8 @@ import { getOwnPromptLink } from "@/server/services/prompts";
 import { appUrl } from "@/server/env";
 import { ApiError } from "@/server/errors";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
+import { log } from "@/server/log";
 import { timeAgo } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Message", robots: { index: false } };
@@ -18,13 +20,17 @@ export const metadata: Metadata = { title: "Message", robots: { index: false } }
 export default async function MessagePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const viewer = await requirePageProfile(`/inbox/${id}`);
+  // The answer only needs the ids, so look it up alongside the message instead of after it.
+  const answerLookup = getAnswerForMessage(viewer.user.id, id);
+  answerLookup.catch(() => undefined); // handled below; avoids an unhandled rejection if we 404 first
   const message = await getInboxMessage(viewer.user.id, id).catch((e: unknown) => {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   });
-  if (!message.readAt) await markRead(viewer.user.id, id);
+  // Marking it read doesn't change this page, so do it after the response is on its way.
+  if (!message.readAt) after(() => markRead(viewer.user.id, id).catch((e: unknown) => log.error("inbox.mark_read_failed", e)));
   const [answer, post] = await Promise.all([
-    getAnswerForMessage(viewer.user.id, id),
+    answerLookup,
     message.promptId ? getOwnPromptLink(viewer.user.id, message.promptId) : Promise.resolve(null),
   ]);
   const bubble = (
