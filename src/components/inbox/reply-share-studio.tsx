@@ -116,6 +116,17 @@ export function ReplyShareStudio({ messageId, reply, prompt, target, sharedCode 
 
   const publicLink = publicCode ? `${appOrigin}/r/${publicCode}` : null;
 
+  // Fetch the drawing code once the page has settled, so tapping Share doesn't wait on a download.
+  useEffect(() => {
+    const preload = () => void Promise.all([loadReplyCard(), loadRender()]).catch(() => undefined);
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(preload, { timeout: 3000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(preload, 1500); // Safari has no requestIdleCallback
+    return () => clearTimeout(t);
+  }, []);
+
   /** "Attach link" shares the reply's own page, so whoever taps the story link can read it. */
   async function ensurePublicLink(): Promise<string | null> {
     if (publicCode) return publicCode;
