@@ -9,9 +9,10 @@ import { Avatar } from "@/components/ui/avatar";
 import { buttonClass } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/constants";
 import { getViewer } from "@/server/auth/viewer";
+import { safeThemeId } from "@/server/og/share-cards";
 import { getPublicReply } from "@/server/services/reply-shares";
 
-type Props = { params: Promise<{ code: string }> };
+type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ t?: string }> };
 
 function quote(s: string, n: number): string {
   const t = s.trim().replace(/\s+/g, " ");
@@ -38,8 +39,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function SharedReplyPage({ params }: Props) {
-  const { code } = await params;
+export default async function SharedReplyPage({ params, searchParams }: Props) {
+  const [{ code }, { t }] = await Promise.all([params, searchParams]);
   const [reply, viewer] = await Promise.all([getPublicReply(code), getViewer()]);
   if (!reply) notFound();
   const isOwner = viewer?.user.id === reply.ownerId;
@@ -47,7 +48,7 @@ export default async function SharedReplyPage({ params }: Props) {
 
   return (
     <div className="flex min-h-dvh flex-col bg-[radial-gradient(circle_at_20%_0%,var(--color-coral-soft),transparent_45%),radial-gradient(circle_at_100%_30%,var(--color-lime-soft),transparent_40%)]">
-      <SnapchatSticker kind="reply" id={reply.code} />
+      <SnapchatSticker kind="reply" id={reply.code} theme={safeThemeId(t)} />
       <PublicHeader signedIn={Boolean(viewer)} />
       <main className="mx-auto w-full max-w-lg flex-1 px-safe pb-safe pt-6">
         <article className="rounded-[2rem] border-2 border-ink bg-surface p-5 shadow-pop" data-testid="shared-reply">

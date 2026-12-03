@@ -15,10 +15,10 @@ export interface ShareSheetProps {
   onClose: () => void;
   blob: Blob | null;
   filename: string;
-  /** Main link people should open (answer page, post link, or send link). */
-  link: string;
-  /** Link copied for Instagram/Snapchat link stickers (usually the reply link). */
-  stickerLink: string;
+  /** Main link people should open (answer page, post link, or send link). Null = share without any link. */
+  link: string | null;
+  /** Link copied for Instagram/Snapchat link stickers (usually the reply link). Null = copy nothing. */
+  stickerLink: string | null;
   /**
    * Link Snapchat attaches under its sticker card when it opens the camera (like sharing from X).
    * Defaults to `link`. Null sends the story image through the share menu instead.
@@ -36,6 +36,13 @@ export interface ShareSheetProps {
 }
 
 type Guide = StoryApp | null;
+
+/** Guides when sharing just the image, with no link to paste. */
+const NO_LINK_STEPS: Record<StoryApp, string[]> = {
+  instagram: ["We saved the image to your device.", "Open Instagram and tap + → Story.", "Pick the Lowkie image from your gallery and share."],
+  snapchat: ["We saved the image to your device.", "Open Snapchat → Memories → Camera Roll and pick the image.", "Send it to your Story."],
+  tiktok: ["We saved the image to your device.", "Open TikTok → + → Upload and choose the image (photo mode).", "Post it."],
+};
 
 const GUIDES: Record<Exclude<Guide, null>, { name: string; channel: ShareChannel; steps: string[] }> = {
   instagram: {
@@ -85,6 +92,8 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, s
   const file = useMemo(() => (blob ? new File([blob], filename, { type: "image/png" }) : null), [blob, filename]);
   const fileShare = useClientValue(() => (file ? canShareFiles(file) : false), false);
   const track = (channel: ShareChannel) => trackShare({ target, channel, answerId });
+  /** The caption, plus the link when there is one. */
+  const withLink = (text: string) => (link ? `${text} ${link}` : text);
 
   function save(channel: ShareChannel = "download") {
     if (!blob || !file) return;
@@ -95,7 +104,7 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, s
 
   async function shareImage() {
     if (!file) return;
-    const r = await nativeShare({ files: [file], text: `${caption} ${link}`, title });
+    const r = await nativeShare({ files: [file], text: withLink(caption), title });
     if (r === "shared") {
       track("native");
       toast.show("Shared from your share sheet", { tone: "success" });
@@ -106,7 +115,7 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, s
   }
 
   async function copyLink() {
-    if (await copyText(`${caption} ${link}`)) {
+    if (await copyText(withLink(caption))) {
       setCopied(true);
       track("copy_link");
       toast.show("Copied! Paste it anywhere", { tone: "success" });
@@ -116,7 +125,7 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, s
 
   async function exportFor(g: Exclude<Guide, null>) {
     save(GUIDES[g].channel);
-    await copyText(stickerLink);
+    if (stickerLink) await copyText(stickerLink);
     setGuide(g);
   }
 
@@ -135,7 +144,7 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, s
       const r = await shareImageToApp(file, stickerLink);
       if (r === "shared") {
         track(GUIDES[app].channel);
-        toast.show(`Link copied 📋 In ${name}, add it as a link sticker on the 🔗 pill`, { tone: "success", durationMs: 7000 });
+        toast.show(stickerLink ? `Link copied 📋 In ${name}, add it as a link sticker on the 🔗 pill` : `Sent to your share menu. Pick ${name} there`, { tone: "success", durationMs: 7000 });
         return;
       }
       if (r === "cancelled") return;
@@ -149,10 +158,10 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, s
         <div className="space-y-4">
           <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
             <SocialBadge network={guide} size={44} />
-            <p className="text-sm font-semibold">Image saved and link copied. Now open {GUIDES[guide].name}.</p>
+            <p className="text-sm font-semibold">{stickerLink ? "Image saved and link copied." : "Image saved."} Now open {GUIDES[guide].name}.</p>
           </div>
           <ol className="space-y-3">
-            {GUIDES[guide].steps.map((s, i) => (
+            {(stickerLink ? GUIDES[guide].steps : NO_LINK_STEPS[guide]).map((s, i) => (
               <li key={s} className="flex gap-3">
                 <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-lime text-sm font-extrabold text-[#16121F]">{i + 1}</span>
                 <span className="pt-0.5">{s}</span>
@@ -169,27 +178,28 @@ export function ShareSheet({ open, onClose, blob, filename, link, stickerLink, s
         <div className="space-y-4">
           {preview ? <LinkPreview preview={preview} /> : null}
           {fileShare ? (
-            <Button variant="primary" block onClick={shareImage} data-testid="share-native"><Share2 className="size-4" /> Share image + link</Button>
+            <Button variant="primary" block onClick={shareImage} data-testid="share-native"><Share2 className="size-4" /> {link ? "Share image + link" : "Share image"}</Button>
           ) : null}
           <div className="grid grid-cols-4 gap-x-0.5 gap-y-3" role="group" aria-label="Share to">
-            <SocialTile network="whatsapp" href={whatsappUrl(`${caption} ${link}`)} onClick={() => track("whatsapp")} testId="share-whatsapp" />
+            <SocialTile network="whatsapp" href={whatsappUrl(withLink(caption))} onClick={() => track("whatsapp")} testId="share-whatsapp" />
             <SocialTile network="instagram" ariaLabel="Share to Instagram Stories" onClick={() => void toApp("instagram")} testId="share-instagram" />
             <SocialTile network="snapchat" ariaLabel="Share to Snapchat" onClick={() => void toApp("snapchat")} testId="share-snapchat" />
             <SocialTile network="tiktok" ariaLabel="Share to TikTok" onClick={() => void toApp("tiktok")} testId="share-tiktok" />
             <SocialTile network="x" label="X" ariaLabel="Post on X" href={xUrl(caption, link)} onClick={() => track("x")} testId="share-x" />
-            <SocialTile network="facebook" href={facebookUrl(link)} onClick={() => track("facebook")} testId="share-facebook" />
-            <SocialTile network="telegram" href={telegramUrl(caption, link)} onClick={() => track("telegram")} testId="share-telegram" />
-            <ActionTile icon={<MessageSquare className="size-6" />} label="Messages" href={smsUrl(`${caption} ${link}`)} onClick={() => track("sms")} testId="share-sms" />
+            {/* Facebook and Telegram only share links, so they sit out "reply only" shares. */}
+            {link ? <SocialTile network="facebook" href={facebookUrl(link)} onClick={() => track("facebook")} testId="share-facebook" /> : null}
+            {link ? <SocialTile network="telegram" href={telegramUrl(caption, link)} onClick={() => track("telegram")} testId="share-telegram" /> : null}
+            <ActionTile icon={<MessageSquare className="size-6" />} label="Messages" href={smsUrl(withLink(caption))} onClick={() => track("sms")} testId="share-sms" />
             <ActionTile icon={<Download className="size-6" />} label="Save image" onClick={() => save()} testId="share-download" />
           </div>
           <button type="button" onClick={copyLink} data-testid="share-copy" className="flex min-h-12 w-full items-center gap-3 rounded-2xl border-2 border-line px-4 text-left hover:border-ink/40">
             {copied ? <Check className="size-5 text-success" /> : <Copy className="size-5" />}
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-bold">{copyLabel}</span>
-              <span className="block overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted">{link}</span>
+              <span className="block overflow-hidden text-ellipsis whitespace-nowrap text-xs text-muted">{link ?? caption}</span>
             </span>
           </button>
-          {!fileShare ? <p className="text-xs text-muted">Tip: on WhatsApp, attach the saved image to your status and paste your link.</p> : null}
+          {!fileShare ? <p className="text-xs text-muted">{link ? "Tip: on WhatsApp, attach the saved image to your status and paste your link." : "Tip: on WhatsApp, attach the saved image to your status."}</p> : null}
         </div>
       )}
     </Sheet>

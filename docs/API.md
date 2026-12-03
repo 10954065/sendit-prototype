@@ -48,7 +48,7 @@ Auth column key: **public** = no login needed · **user** = signed in and onboar
 | `GET /api/admin/post-photo/:promptId` | moderator | | the reported photo, even after removal (`no-store`) |
 | `GET /api/og/prompt/:code` | public | | 1200×630 PNG link preview |
 | `GET /api/og/reply/:code` | public | | 1200×630 PNG link preview of a shared reply |
-| `GET /api/sticker/:kind/:key` | public | `kind` = `reply`, `post`, `profile` or `answer` | 400×400 transparent PNG Snapchat sticker, read from each page's `snapchat:sticker` tag; 404 for anything not public |
+| `GET /api/sticker/:kind/:key` | public | `kind` = `reply`, `post`, `profile` or `answer` | 1080×1080 PNG Snapchat sticker in the story style (`?t=` theme for replies and profiles, the saved theme for posts and answers), read from each page's `snapchat:sticker` tag; 404 for anything not public |
 
 ## Messaging
 

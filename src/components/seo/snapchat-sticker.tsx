@@ -6,6 +6,7 @@ import { appUrl } from "@/server/env";
  * Snap documents them as property= tags, which Next's metadata API can't emit, so they're
  * rendered here and React hoists them into <head>.
  */
-export function SnapchatSticker({ kind, id }: { kind: "reply" | "post" | "profile" | "answer"; id: string }) {
-  return <meta property="snapchat:sticker" content={`${appUrl()}/api/sticker/${kind}/${encodeURIComponent(id)}`} />;
+export function SnapchatSticker({ kind, id, theme }: { kind: "reply" | "post" | "profile" | "answer"; id: string; theme?: string | null }) {
+  const query = theme ? `?t=${encodeURIComponent(theme)}` : "";
+  return <meta property="snapchat:sticker" content={`${appUrl()}/api/sticker/${kind}/${encodeURIComponent(id)}${query}`} />;
 }

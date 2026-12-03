@@ -222,16 +222,21 @@ test("share a reply without answering: with link or reply only, over a camera ph
   const sticker = new URL((await reader.locator('meta[property="snapchat:sticker"]').getAttribute("content")) ?? "");
   const stickerRes = await reader.request.get(sticker.pathname);
   expect(stickerRes.headers()["content-type"]).toContain("image/png");
-  expect(pngSize(await stickerRes.body())).toEqual({ width: 400, height: 400 });
+  // Big enough to fill most of the phone screen on Snapchat (it draws stickers at pixel size).
+  expect(pngSize(await stickerRes.body())).toEqual({ width: 1080, height: 1080 });
   const ogRes = await reader.request.get(replyPath.replace("/r/", "/api/og/reply/"));
   expect(pngSize(await ogRes.body())).toEqual({ width: 1200, height: 630 });
 
-  // Snapchat: camera with the reply card and its link attached, like sharing from X.
+  // Snapchat: camera with the reply card (in the style picked) and its link attached, like sharing from X.
   await ctx.route(SNAPCHAT, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Snapchat</title>" }));
+  await studio.getByTestId("theme-romantic").click();
   await studio.getByTestId("reply-share").click();
   await page.getByTestId("share-snapchat").click();
   await page.waitForURL(/snapchat\.com\/scan/);
-  expect(new URL(page.url()).searchParams.get("attachmentUrl")).toBe(replyLink);
+  const attachment = new URL(page.url()).searchParams.get("attachmentUrl") ?? "";
+  expect(attachment).toBe(`${replyLink}?t=romantic`);
+  await reader.goto(new URL(attachment).pathname + new URL(attachment).search);
+  expect(await reader.locator('meta[property="snapchat:sticker"]').getAttribute("content")).toMatch(/\/api\/sticker\/reply\/[a-z0-9]{8}\?t=romantic$/);
   await page.goBack();
   await expect(studio).toBeVisible();
 
@@ -242,7 +247,8 @@ test("share a reply without answering: with link or reply only, over a camera ph
   expect(gone?.status()).toBe(404);
   await reader.close();
 
-  // "Reply only" over a photo from the camera, then one tap to Instagram.
+  // "Reply only" over a photo from the camera, then one tap to Instagram. No link anywhere.
+  await page.evaluate(() => navigator.clipboard.writeText("untouched"));
   await studio.getByTestId("reply-mode-reply").click();
   const photo = await sharp({ create: { width: 1200, height: 1600, channels: 3, background: { r: 20, g: 160, b: 120 } } }).jpeg().toBuffer();
   await studio.getByTestId("reply-camera-input").setInputFiles({ name: "camera.jpg", mimeType: "image/jpeg", buffer: photo });
@@ -257,6 +263,11 @@ test("share a reply without answering: with link or reply only, over a camera ph
   const shares = await page.evaluate(() => (window as unknown as { __shares: Array<{ files?: Array<{ type: string; size: number }> }> }).__shares);
   expect(shares.at(-1)?.files?.[0]?.type).toBe("image/png");
   expect(shares.at(-1)?.files?.[0]?.size).toBeGreaterThan(50_000);
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`/p/${code}`);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("untouched");
+  await expect(page.getByText(/Sent to your share menu/)).toBeVisible();
+  const whatsapp = decodeURIComponent((await page.getByTestId("share-whatsapp").getAttribute("href")) ?? "");
+  expect(whatsapp).toContain("i still sleep with my childhood teddy bear");
+  expect(whatsapp).not.toMatch(/https?:\/\/\S+\/(r|p|send)\//);
+  await expect(page.getByTestId("share-facebook")).toHaveCount(0);
   await ctx.close();
 });

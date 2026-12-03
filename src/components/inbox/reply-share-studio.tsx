@@ -25,8 +25,6 @@ type Props = {
   reply: string;
   /** The question or post this reply answers, if any. */
   prompt: string | null;
-  /** Where new people should go: the post's link if it's open, else your send link. */
-  link: string;
   /** "prompt" when the reply came in on a post. */
   target: "prompt" | "link";
   /** This reply's public link code if it's already shared (/r/[code]). */
@@ -83,7 +81,7 @@ function ReplyPreview({ input, onMove }: { input: ReplyCardInput; onMove: (posit
  * Share an anonymous reply as is, without answering it first: with your link (so others
  * answer too) or just the reply, over a style or a photo from the camera or gallery.
  */
-export function ReplyShareStudio({ messageId, reply, prompt, link, target, sharedCode = null, appOrigin }: Props) {
+export function ReplyShareStudio({ messageId, reply, prompt, target, sharedCode = null, appOrigin }: Props) {
   const toast = useToast();
   const [mode, setMode] = useState<Mode>("link");
   const [theme, setTheme] = useState<StoryThemeId>("gradient");
@@ -110,7 +108,7 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target, share
 
   const publicLink = publicCode ? `${appOrigin}/r/${publicCode}` : null;
 
-  /** "With my link" shares the reply's own page, so whoever taps the story link can read it. */
+  /** "Attach link" shares the reply's own page, so whoever taps the story link can read it. */
   async function ensurePublicLink(): Promise<string | null> {
     if (publicCode) return publicCode;
     const res = await api<{ code: string }>(`/api/inbox/${messageId}/share`, { method: "POST" });
@@ -167,8 +165,10 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target, share
   }
 
   const caption = mode === "link" ? `Someone sent me this anonymously 👀 Read it and send me one:` : `“${reply}”`;
-  // With my link: everything points at the reply's own page. Reply only: just the image (Snapchat gets the image too).
-  const shareTarget = mode === "link" && publicLink ? publicLink : link;
+  // Attach link: everything points at the reply's own page; Snapchat's sticker uses the chosen style.
+  // Reply only: no link anywhere, just the image (and the reply text in chats).
+  const shareTarget = mode === "link" ? publicLink : null;
+  const snapTarget = mode === "link" && publicLink ? `${publicLink}?t=${theme}` : null;
   const preview: LinkPreviewInfo | null = mode === "link" && publicCode && publicLink
     ? { image: `/api/og/reply/${publicCode}`, title: `“${reply.length > 70 ? `${reply.slice(0, 69)}…` : reply}”`, description: prompt ? `An anonymous reply to: ${prompt}` : "An anonymous message on Lowkie", url: publicLink }
     : null;
@@ -183,7 +183,7 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target, share
 
       <div className="mt-4 grid grid-cols-2 gap-1 rounded-full border-2 border-line p-1" role="radiogroup" aria-label="What to share">
         {([
-          { value: "link", label: "With my link", icon: Link2 },
+          { value: "link", label: "Attach link", icon: Link2 },
           { value: "reply", label: "Reply only", icon: MessageSquareQuote },
         ] as const).map(({ value, label, icon: Icon }) => (
           <button
@@ -201,8 +201,8 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target, share
       </div>
       <p className="mt-2 px-1 text-xs text-muted">
         {mode === "link"
-          ? "The reply gets its own link, like an X post. Snapchat puts it on your camera as a card with the link attached, chats show a preview, and anyone who taps it can read it and answer."
-          : "Just the reply, nothing under it. Your link still gets copied if you want a link sticker."}
+          ? "Like sharing from X: on Snapchat your reply lands on the camera as a big card in your style, with the link attached. Anyone who taps it can read it and answer."
+          : "Just the reply, no link anywhere. Post it over a style or your own photo."}
       </p>
 
       <div className="mt-4">
@@ -257,13 +257,13 @@ export function ReplyShareStudio({ messageId, reply, prompt, link, target, share
         filename={`lowkie-reply-${messageId.slice(0, 8)}.png`}
         target={target}
         title="Share this reply"
-        description={mode === "link" ? "Snapchat opens your camera with the reply card and your link attached. Chats get a preview of the reply." : "Post the image as it is. Your link is copied if you want to add it."}
+        description={mode === "link" ? "Snapchat opens your camera with your reply card and the link attached. Chats get a preview of the reply." : "Just the image, no link. Pick where to post it."}
         link={shareTarget}
         stickerLink={shareTarget}
-        snapLink={mode === "link" ? publicLink : null}
+        snapLink={snapTarget}
         preview={preview}
         caption={caption}
-        copyLabel="Copy reply + link"
+        copyLabel={mode === "link" ? "Copy reply link" : "Copy the reply"}
       />
       ) : null}
     </section>

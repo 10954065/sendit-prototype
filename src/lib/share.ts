@@ -71,8 +71,10 @@ export function whatsappUrl(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
-export function xUrl(text: string, url: string): string {
-  return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+/** Post on X; without a url it posts just the text. */
+export function xUrl(text: string, url?: string | null): string {
+  const base = `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+  return url ? `${base}&url=${encodeURIComponent(url)}` : base;
 }
 
 export function facebookUrl(url: string): string {
@@ -122,8 +124,8 @@ export type StoryApp = "instagram" | "snapchat" | "tiktok";
  * where Instagram Stories, Snapchat and TikTok are listed. Call it directly from the tap
  * handler with nothing awaited before it, or iOS refuses to open the share menu.
  */
-export function shareImageToApp(file: File, link: string): Promise<"shared" | "cancelled" | "unsupported"> {
-  void copyText(link);
+export function shareImageToApp(file: File, link: string | null): Promise<"shared" | "cancelled" | "unsupported"> {
+  if (link) void copyText(link);
   if (!canShareFiles(file)) return Promise.resolve("unsupported");
   return nativeShare({ files: [file] });
 }

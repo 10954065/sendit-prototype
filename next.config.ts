@@ -17,6 +17,11 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
   serverExternalPackages: ["sharp"],
+  // Image routes read the bundled brand font from disk; make sure deploys ship it.
+  outputFileTracingIncludes: {
+    "/api/sticker/**": ["./src/server/og/fonts/**"],
+    "/api/og/**": ["./src/server/og/fonts/**"],
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
