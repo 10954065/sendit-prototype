@@ -77,6 +77,8 @@ for (const width of WIDTHS) {
 
     // Dialogs/sheets stay within the screen.
     await page.goto(`/inbox/${messageId}`);
+    // React may briefly hold a hidden copy of the streamed page while swapping it in; wait for it to settle.
+    await expect(page.getByTestId("report-open")).toHaveCount(1);
     await page.getByTestId("report-open").click();
     const dialog = page.locator("dialog[open]");
     const d = (await dialog.boundingBox())!;

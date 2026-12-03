@@ -19,38 +19,45 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function Badge({ n }: { n: number }) {
+function Badge({ n, ring = "border-bg" }: { n: number; ring?: string }) {
   if (n <= 0) return null;
   return (
-    <span className="absolute -right-2 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-bg bg-coral px-1 text-[11px] font-extrabold text-[#16121F]">
+    <span className={cn("absolute -right-2 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full border-2 bg-coral px-1 text-[11px] font-extrabold text-[#16121F]", ring)}>
       {n > 99 ? "99+" : n}
     </span>
   );
 }
 
-/** Mobile bottom navigation (hidden ≥ lg). Respects the home-indicator safe area. */
+/**
+ * Mobile bottom navigation (hidden ≥ lg): a floating dark pill above the home indicator.
+ * The current tab grows into a cream pill with its label; the others are just icons.
+ */
 export function BottomNav() {
   const pathname = usePathname();
   const counts = useCounts();
   return (
-    <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-ink/10 bg-bg/95 pb-safe backdrop-blur-md lg:hidden">
-      <ul className="mx-auto grid h-[var(--nav-height)] max-w-lg grid-cols-5 px-1">
+    <nav aria-label="Primary" className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(10px,env(safe-area-inset-bottom))] lg:hidden">
+      <ul className="pointer-events-auto mx-auto flex h-[var(--nav-height)] max-w-md items-center gap-1 rounded-full bg-spotlight/95 p-1.5 shadow-[0_14px_34px_-10px_rgba(22,18,31,0.6)] ring-1 ring-white/10 backdrop-blur-md">
         {ITEMS.map(({ href, label, icon: Icon, badge }) => {
           const active = isActive(pathname, href);
           const n = badge ? counts[badge] : 0;
           return (
-            <li key={href} className="flex">
+            <li key={href} className={cn("flex h-full min-w-11 transition-[flex-grow] duration-300 ease-out", active ? "grow-[2.1]" : "grow")}>
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
                 aria-label={n > 0 ? `${label}, ${n} new` : label}
-                className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-bold transition-colors", active ? "text-ink" : "text-ink/70")}
+                data-testid={`nav-${label.toLowerCase()}`}
+                className={cn(
+                  "flex flex-1 items-center justify-center gap-1.5 rounded-full transition-[background-color,color,transform] duration-300 ease-out active:scale-95",
+                  active ? "bg-cream text-[#16121F] shadow-[0_4px_14px_-4px_rgba(255,246,234,0.45)]" : "text-cream/65 hover:text-cream",
+                )}
               >
-                <span className={cn("relative inline-flex h-8 w-12 items-center justify-center rounded-full transition-colors", active && "bg-lime text-[#16121F]")}>
-                  <Icon className="size-[22px]" strokeWidth={active ? 2.6 : 2} aria-hidden="true" />
-                  <Badge n={n} />
+                <span className="relative inline-flex">
+                  <Icon className={cn("size-[22px] transition-colors", active && "text-[#E8462A]")} strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
+                  <Badge n={n} ring={active ? "border-cream" : "border-spotlight"} />
                 </span>
-                {label}
+                <span className={cn("whitespace-nowrap text-[13px] font-extrabold", active ? "motion-safe:animate-label-in max-[359px]:sr-only" : "sr-only")}>{label}</span>
               </Link>
             </li>
           );

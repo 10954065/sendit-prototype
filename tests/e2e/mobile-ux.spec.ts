@@ -238,6 +238,8 @@ test("share a reply without answering: with link or reply only, over a camera ph
   await reader.goto(new URL(attachment).pathname + new URL(attachment).search);
   expect(await reader.locator('meta[property="snapchat:sticker"]').getAttribute("content")).toMatch(/\/api\/sticker\/reply\/[a-z0-9]{8}\?t=romantic$/);
   await page.goBack();
+  // React may briefly hold a hidden copy of the streamed page while swapping it in; wait for it to settle.
+  await expect(studio).toHaveCount(1);
   await expect(studio).toBeVisible();
 
   // Turning the link off: the page stops showing the reply.
