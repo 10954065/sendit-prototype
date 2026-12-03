@@ -38,10 +38,16 @@ const INK = "#16121F";
 /**
  * Envelope illustration drawn entirely inside its 100×84 box (nothing pokes out of
  * the tile). Sealed: flap closed with a heart wax seal. Opened: flap up, letter peeking.
+ *
+ * No CSS filters on purpose: iOS Safari mis-draws SVGs under `drop-shadow`/`saturate`
+ * filters (blank tiles, smeared copies), so the shadow is a shape inside the SVG and the
+ * size is fixed with attributes.
  */
 function Envelope({ open }: { open: boolean }) {
   return (
-    <svg viewBox="0 0 100 84" className="h-[66px] w-[80px] drop-shadow-[0_3px_0_rgba(22,18,31,0.18)]" aria-hidden="true">
+    <svg viewBox="0 0 100 84" width="80" height="66" className="block h-[66px] w-[80px] shrink-0" aria-hidden="true" focusable="false">
+      {/* Soft offset shadow under the envelope body. */}
+      <rect x="6" y={open ? 29 : 21} width="88" height={open ? 52 : 60} rx="10" fill={INK} fillOpacity="0.16" />
       {open ? (
         <>
           <rect x="6" y="26" width="88" height="52" rx="10" fill="#F3E6D6" stroke={INK} strokeWidth="3" />
@@ -90,7 +96,7 @@ export function MessageRow({ item }: { item: InboxItemView }) {
         {unread ? <span className="rounded-full bg-[#16121F] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#FFF6EA]">New</span> : null}
       </span>
 
-      <span className={cn("flex flex-1 items-center justify-center py-1", unread ? "motion-safe:animate-wiggle" : "opacity-75 saturate-50")}>
+      <span className={cn("flex flex-1 items-center justify-center py-1", unread ? "motion-safe:animate-wiggle" : "opacity-70")}>
         <Envelope open={!unread} />
       </span>
 
