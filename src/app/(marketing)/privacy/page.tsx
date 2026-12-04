@@ -26,6 +26,7 @@ export default function PrivacyPage() {
       <h2>Retention</h2>
       <ul>
         <li>Network hashes on sender records: deleted after 90 days.</li>
+        <li>Messages you receive: disappear 48 hours after they arrive, unless you reply (a message you reply to stays with your reply). Messages under a safety review are kept until the review ends.</li>
         <li>Messages you delete: permanently removed after 30 days.</li>
         <li>AI usage logs: 180 days. Read notifications: 180 days.</li>
         <li>Account data: until you delete your account.</li>

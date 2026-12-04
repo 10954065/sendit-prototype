@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
   // Lets the E2E suite build into its own directory without clobbering local builds.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
+  experimental: {
+    // Keep pages you just visited for 30s on the phone, so switching tabs back and forth is
+    // instant instead of another round trip to the server. Every change in the app calls
+    // router.refresh(), which drops these copies.
+    staleTimes: { dynamic: 30 },
+  },
   serverExternalPackages: ["sharp"],
   // Image routes read the bundled brand font from disk; make sure deploys ship it.
   outputFileTracingIncludes: {

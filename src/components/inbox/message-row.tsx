@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { Check, Pin } from "lucide-react";
+import { Check, Hourglass, Pin } from "lucide-react";
 import type { MessageCategory } from "@/lib/constants";
+import { expiryInfo } from "@/lib/expiry";
+import { markOpened, wasOpened } from "@/lib/inbox-local";
 import { cn, timeAgo } from "@/lib/utils";
 
 export interface InboxItemView {
@@ -16,6 +18,8 @@ export interface InboxItemView {
   answerVisibility: "private" | "public" | null;
   promptId: string | null;
   promptText: string | null;
+  /** When it disappears; null = kept because it has a reply. */
+  expiresAt: string | null;
 }
 
 /** Soft gradients for unread envelopes; all keep dark text readable. */
@@ -71,14 +75,16 @@ function Envelope({ open }: { open: boolean }) {
 
 /** One inbox message as an envelope tile: no preview of the text, tap to open it. */
 export function MessageRow({ item }: { item: InboxItemView }) {
-  const unread = !item.readAt;
+  const unread = !item.readAt && !wasOpened(item.id);
   const status = unread ? "New message" : "Opened";
+  const expiry = expiryInfo(item.expiresAt);
   return (
     <Link
       href={`/inbox/${item.id}`}
+      onClick={() => markOpened(item.id)}
       data-testid="inbox-item"
       data-unread={unread ? "true" : "false"}
-      aria-label={`${status} from someone anonymous, ${timeAgo(item.createdAt)}${item.promptText ? `, reply to your post “${item.promptText}”` : ""}${item.answerId ? ", answered" : ""}. Tap to open.`}
+      aria-label={`${status} from someone anonymous, ${timeAgo(item.createdAt)}${item.promptText ? `, reply to your post “${item.promptText}”` : ""}${item.answerId ? ", answered" : ""}${expiry ? `, disappears ${expiry.long}` : ""}. Tap to open.`}
       className={cn(
         "group flex h-full min-h-[176px] flex-col rounded-[1.75rem] border-2 p-3 transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/60",
         unread ? cn("border-ink text-[#16121F] shadow-pop", backgroundFor(item.id)) : "border-line bg-surface text-ink hover:border-ink/30",
@@ -102,7 +108,21 @@ export function MessageRow({ item }: { item: InboxItemView }) {
 
       <span className="block text-center">
         <span className="block font-display text-[15px] font-extrabold leading-tight">{status}</span>
-        <time dateTime={item.createdAt} className={cn("mt-0.5 block text-xs font-semibold", unread ? "text-[#16121F]/65" : "text-muted")}>{timeAgo(item.createdAt)}</time>
+        <time dateTime={item.createdAt} className={cn("mt-0.5 block text-xs font-semibold", unread ? "text-[#16121F]/65" : "text-muted")} suppressHydrationWarning>{timeAgo(item.createdAt)}</time>
+        {expiry ? (
+          <span
+            data-testid="inbox-item-expiry"
+            data-soon={expiry.soon ? "true" : "false"}
+            className={cn(
+              "mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold",
+              expiry.soon ? "bg-[#C9222B] text-white" : unread ? "bg-[#16121F]/10 text-[#16121F]" : "bg-surface-2 text-muted",
+            )}
+            suppressHydrationWarning
+          >
+            <Hourglass className="size-3" aria-hidden="true" />
+            {expiry.short}
+          </span>
+        ) : null}
         {/* Same slot on every tile (filled or not) so envelopes line up across a row. */}
         {item.promptText ? (
           <span

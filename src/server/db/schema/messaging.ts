@@ -98,9 +98,15 @@ export const messages = pgTable(
      */
     shareCode: varchar("share_code", { length: 12 }).unique(),
     sharedAt: timestamp("shared_at", { withTimezone: true }),
+    /**
+     * When the message disappears (48h after it arrives). Null = kept: replying to a
+     * message keeps it, because deleting it would also delete the reply.
+     */
+    expiresAt: timestamp("expires_at", { withTimezone: true }).default(sql`now() + interval '48 hours'`),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    index("messages_expiry_idx").on(t.expiresAt).where(sql`${t.expiresAt} IS NOT NULL`),
     index("messages_inbox_idx").on(t.recipientId, t.createdAt.desc(), t.id.desc()),
     index("messages_unread_idx")
       .on(t.recipientId)

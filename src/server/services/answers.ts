@@ -4,7 +4,7 @@ import { LIMITS } from "@/lib/constants";
 import { getDb } from "@/server/db";
 import { answerReactions, answers, answerShares, messages, profiles } from "@/server/db/schema";
 import { ApiError, notFound } from "@/server/errors";
-import { decodeCursor, encodeCursor } from "./inbox";
+import { decodeCursor, encodeCursor, notExpired } from "./inbox";
 import { notify } from "./notifications";
 import { avatarUrlFor } from "./profiles";
 
@@ -23,7 +23,7 @@ export interface AnswerInput {
 export async function saveAnswer(userId: string, input: AnswerInput): Promise<AnswerRow> {
   const db = getDb();
   const msg = await db.query.messages.findFirst({
-    where: and(eq(messages.id, input.messageId), eq(messages.recipientId, userId)),
+    where: and(eq(messages.id, input.messageId), eq(messages.recipientId, userId), notExpired()),
     columns: { id: true, body: true, status: true, deletedAt: true },
   });
   if (!msg || msg.deletedAt || msg.status !== "visible") throw notFound("Message");
@@ -43,8 +43,11 @@ export async function saveAnswer(userId: string, input: AnswerInput): Promise<An
     ? await db.update(answers).set(values).where(eq(answers.id, existing.id)).returning()
     : await db.insert(answers).values({ ...values, messageId: input.messageId, userId, questionSnapshot: msg.body }).returning();
   if (!row) throw new Error("Answer save failed");
-  // Answering implies the message was read.
-  await db.update(messages).set({ readAt: now }).where(and(eq(messages.id, input.messageId), sql`${messages.readAt} IS NULL`));
+  // Answering implies the message was read, and keeps it: it no longer disappears after 48 hours.
+  await db
+    .update(messages)
+    .set({ readAt: sql`coalesce(${messages.readAt}, now())`, expiresAt: null })
+    .where(eq(messages.id, input.messageId));
   return row;
 }
 
@@ -67,8 +70,18 @@ export async function updateAnswer(userId: string, answerId: string, patch: Part
 }
 
 export async function deleteAnswer(userId: string, answerId: string): Promise<void> {
-  const deleted = await getDb().delete(answers).where(and(eq(answers.id, answerId), eq(answers.userId, userId))).returning({ id: answers.id });
-  if (deleted.length === 0) throw notFound("Answer");
+  const db = getDb();
+  const deleted = await db
+    .delete(answers)
+    .where(and(eq(answers.id, answerId), eq(answers.userId, userId)))
+    .returning({ id: answers.id, messageId: answers.messageId });
+  const row = deleted[0];
+  if (!row) throw notFound("Answer");
+  // Without a reply the message is no longer kept: it gets a fresh 48 hours.
+  await db
+    .update(messages)
+    .set({ expiresAt: sql`now() + make_interval(hours => ${LIMITS.messageLifetimeHours})` })
+    .where(eq(messages.id, row.messageId));
 }
 
 export interface PublicAnswer {

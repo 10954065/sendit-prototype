@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { useCounts } from "@/components/shell/realtime";
+import { markGone } from "@/lib/inbox-local";
 import { api } from "@/lib/api-client";
 
 export function MessageActions({ id, pinned, archived }: { id: string; pinned: boolean; archived: boolean }) {
@@ -32,9 +33,11 @@ export function MessageActions({ id, pinned, archived }: { id: string; pinned: b
     const res = await api(`/api/inbox/${id}`, { method: "DELETE" });
     setBusy(null);
     if (!res.ok) return toast.show(res.error?.message ?? "Couldn't delete", { tone: "error" });
+    markGone(id);
     counts.refresh();
     toast.show("Message deleted");
     router.replace("/inbox");
+    router.refresh();
   }
 
   async function block() {

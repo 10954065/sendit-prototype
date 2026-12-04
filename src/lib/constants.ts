@@ -24,6 +24,10 @@ export const LIMITS = {
   /** Post photos are downscaled on-device first; this caps the upload itself. */
   postPhotoMaxBytes: 1536 * 1024,
   inboxPageSize: 20,
+  /** Messages disappear this long after they arrive unless the recipient replies (keeps the database small). */
+  messageLifetimeHours: 48,
+  /** Below this many hours left, the inbox warns more loudly. */
+  messageExpiringSoonHours: 6,
   feedPageSize: 12,
   /** Minimum ms between the send page rendering and a submission (bot heuristic). */
   minComposeMs: 1500,

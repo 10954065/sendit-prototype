@@ -10,9 +10,15 @@ export const metadata: Metadata = { title: "Inbox" };
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ post?: string }> }) {
   const viewer = await requirePageProfile("/inbox");
   const { post } = await searchParams;
-  const posts = await listPrompts(viewer.user.id);
-  const initialPost = post && posts.some((p) => p.id === post) ? post : "";
-  const initial = await listInbox(viewer.user.id, { filter: "all", prompt: initialPost || undefined });
+  // Load posts and messages together. A ?post= filter is only honoured if it's one of your
+  // posts; otherwise fall back to the unfiltered list (rare, so a second query is fine).
+  const wanted = post && /^[0-9a-f-]{36}$/i.test(post) ? post : undefined;
+  const [posts, firstTry] = await Promise.all([
+    listPrompts(viewer.user.id),
+    listInbox(viewer.user.id, { filter: "all", prompt: wanted }),
+  ]);
+  const initialPost = wanted && posts.some((p) => p.id === wanted) ? wanted : "";
+  const initial = wanted && !initialPost ? await listInbox(viewer.user.id, { filter: "all" }) : firstTry;
   return (
     <>
       <PageHeader title="Inbox" subtitle="Only you can see these. Senders stay anonymous." />

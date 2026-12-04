@@ -177,7 +177,7 @@ export async function sendMessage(args: SendMessageArgs): Promise<SendMessageRes
     await notify(
       prompt
         ? { userId: recipient.userId, type: "new_message", title: "New reply to your post 👀", body: `“${prompt.text.slice(0, 80)}”`, href: `/inbox/${msg.id}` }
-        : { userId: recipient.userId, type: "new_message", title: "New anonymous message 👀", body: "Someone sent you something. Open it lowkie.", href: `/inbox/${msg.id}` },
+        : { userId: recipient.userId, type: "new_message", title: "New anonymous message 👀", body: "Someone sent you something. It disappears in 48 hours.", href: `/inbox/${msg.id}` },
       tx as unknown as Parameters<typeof notify>[1],
     );
     return msg.id;

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, ilike, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { LIMITS, type MessageCategory } from "@/lib/constants";
 import { getDb } from "@/server/db";
 import { answers, blocks, messagePrivateSenders, messages } from "@/server/db/schema";
@@ -24,6 +24,8 @@ export interface InboxItem {
   promptText: string | null;
   /** Public reply link code (/r/[code]) while you share it; null = private. */
   shareCode: string | null;
+  /** When it disappears; null = kept (it has a reply). */
+  expiresAt: string | null;
 }
 
 const inboxColumns = {
@@ -40,12 +42,18 @@ const inboxColumns = {
   promptId: messages.promptId,
   promptText: messages.promptText,
   shareCode: messages.shareCode,
+  expiresAt: messages.expiresAt,
 };
+
+/** Messages past their 48 hours are gone for the recipient, even before the cleanup job deletes them. */
+export function notExpired(): SQL {
+  return or(isNull(messages.expiresAt), gt(messages.expiresAt, sql`now()`))!;
+}
 
 type Row = {
   id: string; body: string; createdAt: Date; readAt: Date | null; pinnedAt: Date | null; archivedAt: Date | null;
   category: MessageCategory | null; sensitive: boolean; answerId: string | null; answerVisibility: "private" | "public" | null;
-  promptId: string | null; promptText: string | null; shareCode: string | null;
+  promptId: string | null; promptText: string | null; shareCode: string | null; expiresAt: Date | null;
 };
 
 function toItem(r: Row): InboxItem {
@@ -55,6 +63,7 @@ function toItem(r: Row): InboxItem {
     readAt: r.readAt?.toISOString() ?? null,
     pinnedAt: r.pinnedAt?.toISOString() ?? null,
     archivedAt: r.archivedAt?.toISOString() ?? null,
+    expiresAt: r.expiresAt?.toISOString() ?? null,
   };
 }
 
@@ -86,7 +95,7 @@ function escapeLike(s: string): string {
 }
 
 export async function listInbox(userId: string, query: InboxQuery): Promise<{ items: InboxItem[]; nextCursor: string | null }> {
-  const conds: SQL[] = [eq(messages.recipientId, userId), isNull(messages.deletedAt), eq(messages.status, "visible")];
+  const conds: SQL[] = [eq(messages.recipientId, userId), isNull(messages.deletedAt), eq(messages.status, "visible"), notExpired()];
   if (query.filter === "archived") conds.push(isNotNull(messages.archivedAt));
   else conds.push(isNull(messages.archivedAt));
   if (query.filter === "unread") conds.push(isNull(messages.readAt));
@@ -118,7 +127,7 @@ export async function getInboxMessage(userId: string, messageId: string): Promis
     .select(inboxColumns)
     .from(messages)
     .leftJoin(answers, eq(answers.messageId, messages.id))
-    .where(and(eq(messages.id, messageId), eq(messages.recipientId, userId), isNull(messages.deletedAt), eq(messages.status, "visible")))
+    .where(and(eq(messages.id, messageId), eq(messages.recipientId, userId), isNull(messages.deletedAt), eq(messages.status, "visible"), notExpired()))
     .limit(1);
   if (!row) throw notFound("Message");
   return toItem(row as Row);
@@ -163,7 +172,7 @@ export async function unreadCount(userId: string): Promise<number> {
   const [row] = await getDb()
     .select({ n: sql<number>`count(*)::int` })
     .from(messages)
-    .where(and(eq(messages.recipientId, userId), isNull(messages.readAt), isNull(messages.deletedAt), isNull(messages.archivedAt), eq(messages.status, "visible")));
+    .where(and(eq(messages.recipientId, userId), isNull(messages.readAt), isNull(messages.deletedAt), isNull(messages.archivedAt), eq(messages.status, "visible"), notExpired()));
   return row?.n ?? 0;
 }
 

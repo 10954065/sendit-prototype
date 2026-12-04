@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Hourglass, Search, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EmptyInboxArt, EmptyState } from "@/components/brand/illustrations";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,9 @@ import { Chip } from "@/components/ui/card";
 import { useCounts } from "@/components/shell/realtime";
 import { api } from "@/lib/api-client";
 import { useSwipe } from "@/lib/use-swipe";
-import { MESSAGE_CATEGORIES, type MessageCategory } from "@/lib/constants";
+import { LIMITS, MESSAGE_CATEGORIES, type MessageCategory } from "@/lib/constants";
+import { expiryInfo } from "@/lib/expiry";
+import { isGone } from "@/lib/inbox-local";
 import { MessageRow, type InboxItemView } from "./message-row";
 
 type Filter = "all" | "unread" | "pinned" | "answered" | "archived";
@@ -137,9 +139,11 @@ export function InboxList({ initial, posts = [], initialPost = "" }: { initial: 
   }, [filter]);
 
   const filtered = Boolean(query || filter !== "all" || category || post);
+  const shown = items.filter((i) => !isGone(i.id));
 
   return (
     <div>
+      <ExpiryNotice items={shown} />
       <div className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input
@@ -202,7 +206,7 @@ export function InboxList({ initial, posts = [], initialPost = "" }: { initial: 
         style={{ transform: drag ? `translateX(${drag}px)` : undefined, transition: drag ? "none" : "transform 200ms cubic-bezier(0.16, 1, 0.3, 1)" }}
       >
       <div key={filter} className={slide === "left" ? "animate-slide-in-left" : slide === "right" ? "animate-slide-in-right" : undefined}>
-      {items.length === 0 && !loading ? (
+      {shown.length === 0 && !loading ? (
         <EmptyState
           art={<EmptyInboxArt />}
           title={filtered ? "Nothing here" : "Your inbox is waiting"}
@@ -210,7 +214,7 @@ export function InboxList({ initial, posts = [], initialPost = "" }: { initial: 
         />
       ) : (
         <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-busy={loading}>
-          {items.map((item) => (
+          {shown.map((item) => (
             <li key={item.id}><MessageRow item={item} /></li>
           ))}
         </ul>
@@ -221,6 +225,44 @@ export function InboxList({ initial, posts = [], initialPost = "" }: { initial: 
       {cursor ? (
         <div className="flex justify-center"><Button variant="soft" onClick={loadMore} loading={loading}>Load more</Button></div>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Tells people up front that messages disappear, and nudges harder when some are about to go.
+ * Replying keeps a message, so that's the action we point to.
+ */
+function ExpiryNotice({ items }: { items: InboxItemView[] }) {
+  const soon = items.filter((i) => expiryInfo(i.expiresAt)?.soon).length;
+  return (
+    <div
+      role="note"
+      data-testid="inbox-expiry-notice"
+      className={
+        soon > 0
+          ? "mb-3 flex items-start gap-3 rounded-2xl border-2 border-[#C9222B] bg-coral-soft p-3 text-sm"
+          : "mb-3 flex items-start gap-3 rounded-2xl bg-surface-2 p-3 text-sm"
+      }
+    >
+      <span className={soon > 0 ? "mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[#C9222B] text-white" : "mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-bg"}>
+        <Hourglass className="size-4" aria-hidden="true" />
+      </span>
+      <p className="leading-snug" suppressHydrationWarning>
+        {soon > 0 ? (
+          <>
+            <strong className="font-extrabold">
+              {soon === 1 ? "1 message disappears" : `${soon} messages disappear`} in the next {LIMITS.messageExpiringSoonHours} hours.
+            </strong>{" "}
+            {soon === 1 ? "Reply to keep it." : "Reply to keep them."}
+          </>
+        ) : (
+          <>
+            <strong className="font-extrabold">Messages disappear {LIMITS.messageLifetimeHours} hours after they arrive.</strong>{" "}
+            Reply to one to keep it.
+          </>
+        )}
+      </p>
     </div>
   );
 }

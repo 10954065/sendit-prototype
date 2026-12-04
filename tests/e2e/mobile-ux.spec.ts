@@ -92,8 +92,11 @@ test("inbox: sealed envelopes hide the text, tabs swipe, sheets drag closed, edg
   await swipe(page, { x: g.x + g.width / 2, y: g.y + 8 }, { x: g.x + g.width / 2, y: g.y + 158 });
   await expect(page.locator("dialog[open]")).toHaveCount(0);
 
-  // Swiping in from the left edge goes back, like a native app.
-  await swipe(page, { x: 4, y: 400 }, { x: 220, y: 410 });
+  // Swiping in from the left edge goes back, like a native app. Start beside the message card:
+  // swipes that begin on a sideways-scrolling row (the action chips) are left to that row.
+  const card = (await page.getByTestId("message-body").boundingBox())!;
+  const edgeY = card.y + card.height / 2;
+  await swipe(page, { x: 4, y: edgeY }, { x: 220, y: edgeY + 10 });
   await expect(page).toHaveURL(/\/inbox$/);
   await ctx.close();
 });

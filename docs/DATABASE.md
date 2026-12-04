@@ -57,6 +57,7 @@ Recipient-facing queries read **only** `messages` (and the recipient's own `answ
 | Data | Kept for |
 |---|---|
 | IP hash on sender records | 90 days (then set to NULL) |
+| Unanswered messages | 48 hours after arrival (`messages.expires_at`; hidden from the moment it passes, deleted by the next run). Replying sets `expires_at` to NULL; deleting the reply restarts the 48 hours. Held/removed messages and ones with an open report are kept for moderation. |
 | Soft-deleted messages | 30 days |
 | AI usage logs | 180 days |
 | Read notifications | 180 days |

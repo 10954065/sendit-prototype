@@ -4,6 +4,7 @@ import { getDb } from "@/server/db";
 import { messages, profiles, prompts } from "@/server/db/schema";
 import { ApiError, notFound } from "@/server/errors";
 import { randomCode } from "@/server/crypto";
+import { notExpired } from "./inbox";
 import { avatarUrlFor } from "./profiles";
 
 /**
@@ -43,7 +44,7 @@ async function uniqueShareCode(): Promise<string> {
 export async function shareReply(userId: string, messageId: string): Promise<{ code: string }> {
   if (!isUuid(messageId)) throw notFound("Message");
   const m = await getDb().query.messages.findFirst({
-    where: and(eq(messages.id, messageId), eq(messages.recipientId, userId), isNull(messages.deletedAt)),
+    where: and(eq(messages.id, messageId), eq(messages.recipientId, userId), isNull(messages.deletedAt), notExpired()),
     columns: { id: true, status: true, sensitive: true, shareCode: true },
   });
   if (!m) throw notFound("Message");
@@ -72,7 +73,7 @@ export async function unshareReply(userId: string, messageId: string): Promise<v
   if (r.length === 0) throw notFound("Message");
 }
 
-/** Public read for /r/[code], its preview image and sticker. Hidden once removed, flagged, deleted or the owner is inactive. */
+/** Public read for /r/[code], its preview image and sticker. Hidden once removed, flagged, deleted, expired or the owner is inactive. */
 export async function getPublicReply(code: string): Promise<PublicReply | null> {
   const normalized = code.toLowerCase();
   if (!CODE_PATTERN.test(normalized)) return null;
@@ -81,7 +82,7 @@ export async function getPublicReply(code: string): Promise<PublicReply | null> 
     .from(messages)
     .innerJoin(profiles, eq(profiles.userId, messages.recipientId))
     .leftJoin(prompts, eq(prompts.id, messages.promptId))
-    .where(eq(messages.shareCode, normalized))
+    .where(and(eq(messages.shareCode, normalized), notExpired()))
     .limit(1);
   const r = rows[0];
   if (!r || r.m.deletedAt || r.m.status !== "visible" || r.m.sensitive || r.p.status !== "active") return null;

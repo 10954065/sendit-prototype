@@ -14,6 +14,8 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { log } from "@/server/log";
 import { timeAgo } from "@/lib/utils";
+import { expiryInfo } from "@/lib/expiry";
+import { Hourglass, ShieldCheck } from "lucide-react";
 
 export const metadata: Metadata = { title: "Message", robots: { index: false } };
 
@@ -44,6 +46,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
         {message.promptText ? <p className="mb-3 rounded-2xl bg-cream/70 px-3 py-2 text-sm font-bold" data-testid="message-post">Replying to your post: “{message.promptText}”</p> : null}
         {message.sensitive ? <SensitiveReveal>{bubble}</SensitiveReveal> : bubble}
       </article>
+      <ExpiryBanner expiresAt={message.expiresAt} />
       <MessageActions id={message.id} pinned={Boolean(message.pinnedAt)} archived={Boolean(message.archivedAt)} />
       {message.sensitive ? null : (
         <ReplyShareStudio messageId={message.id} reply={message.body} prompt={message.promptText} target={post?.active ? "prompt" : "link"} sharedCode={message.shareCode} appOrigin={appUrl()} />
@@ -60,5 +63,35 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
         />
       )}
     </div>
+  );
+}
+
+/** Every message disappears after 48 hours unless you reply; say so where it matters. */
+function ExpiryBanner({ expiresAt }: { expiresAt: string | null }) {
+  const expiry = expiryInfo(expiresAt);
+  if (!expiry) {
+    return (
+      <p data-testid="message-expiry" data-kept="true" className="flex items-center gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-sm font-semibold">
+        <ShieldCheck className="size-5 shrink-0 text-success" aria-hidden="true" />
+        Kept: you replied, so this message won&apos;t disappear.
+      </p>
+    );
+  }
+  return (
+    <p
+      role="status"
+      data-testid="message-expiry"
+      data-soon={expiry.soon ? "true" : "false"}
+      className={
+        expiry.soon
+          ? "flex items-center gap-3 rounded-2xl border-2 border-[#C9222B] bg-coral-soft px-4 py-3 text-sm"
+          : "flex items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm"
+      }
+    >
+      <Hourglass className={expiry.soon ? "size-5 shrink-0 text-[#C9222B]" : "size-5 shrink-0"} aria-hidden="true" />
+      <span>
+        <strong className="font-extrabold">This message disappears {expiry.long}.</strong> Reply below to keep it.
+      </span>
+    </p>
   );
 }

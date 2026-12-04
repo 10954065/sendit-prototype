@@ -55,7 +55,7 @@ Auth column key: **public** = no login needed · **user** = signed in and onboar
 | Method & path | Auth | Body / query | Result |
 |---|---|---|---|
 | `POST /api/messages` | public | `{ username, body ≤500, clientNonce, composeToken, website(honeypot, empty), consent?: "anonymous_forever"\|"reveal_eligible", revealConsentConfirmed?, prompt?: code, ref? }` | `201 { delivered: true }`, or `200` for an idempotent retry. Never returns ids or identities |
-| `GET /api/inbox` | user* | `filter=all\|unread\|pinned\|archived\|answered`, `category`, `q`, `prompt` (post id), `cursor` | `{ items, nextCursor }` |
+| `GET /api/inbox` | user* | `filter=all\|unread\|pinned\|archived\|answered`, `category`, `q`, `prompt` (post id), `cursor` | `{ items, nextCursor }`; each item has `expiresAt` (null = kept). Expired messages are never returned. |
 | `GET /api/inbox/unread-count` | user* | | `{ messages, notifications }` |
 | `GET /api/inbox/:id` | user* | | the message (404 if it isn't yours) |
 | `PATCH /api/inbox/:id` | user* | `{ action: read\|unread\|pin\|unpin\|archive\|unarchive }` | |
