@@ -59,7 +59,7 @@ BASE_URL=http://localhost:3000 SHOT_EMAIL=… SHOT_PASSWORD=… SHOT_USERNAME=�
   - A dynamic `sitemap.xml` (fixed pages, public profiles with public answers, public answers).
   - A `robots.txt` that blocks private areas but lets preview crawlers reach images.
   - `noindex, follow` on thin send pages.
-  - Optional `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`. After launch, submit `https://lowkie.app/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+  - Optional `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`. After launch, submit `https://lowkie.link/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
 
 ## Mobile gestures
 

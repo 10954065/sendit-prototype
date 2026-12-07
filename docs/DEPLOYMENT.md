@@ -15,7 +15,7 @@
 1. Import the GitHub repository into Vercel (framework: Next.js; build command `npm run build`, which also stamps the service worker).
 2. Set the environment variables (Production and Preview) listed in [ENVIRONMENT.md](ENVIRONMENT.md). Set `NEXT_PUBLIC_APP_URL` to the production domain; Preview deployments need their own value if you want working links there.
 3. Deploy. `vercel.json` pins functions to `iad1` (same region as the database) and registers the daily retention cron (`/api/cron/cleanup`, 03:00 UTC).
-4. Add the domain `lowkie.app`. HTTPS is automatic, and `.app` domains require HTTPS.
+4. Add the domain `lowkie.link` (registered at Namecheap; apex is primary, `www` redirects to it). Point DNS at Vercel and keep the Resend DKIM/SPF records. Set `NEXT_PUBLIC_APP_URL=https://lowkie.link` and redirect `lowkie.vercel.app` to it.
 
 ## 3. After the first deploy
 

@@ -24,7 +24,7 @@ export function HeroPhone() {
           <p className="mt-6 text-center font-display text-2xl font-extrabold leading-tight text-cream">a song i wrote at 3am. maybe one day 🎤</p>
           <div className="mt-auto rounded-full bg-[#16121F] px-3 py-2.5 text-center">
             <p className="font-display text-[11px] font-extrabold text-cream">Send me an anonymous message</p>
-            <p className="text-[10px] font-bold text-lime">lowkie.app/send/ama</p>
+            <p className="text-[10px] font-bold text-lime">lowkie.link/send/ama</p>
           </div>
         </div>
       </div>

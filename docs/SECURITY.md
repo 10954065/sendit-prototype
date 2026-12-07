@@ -39,7 +39,7 @@ Lowkie's two main risks:
 
 ## Reporting a vulnerability
 
-Email security@lowkie.app (set this mailbox up before launch). Please don't test against other users' accounts.
+Email security@lowkie.link (set this mailbox up before launch). Please don't test against other users' accounts.
 
 ## Known limitations and next steps
 

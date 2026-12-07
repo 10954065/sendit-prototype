@@ -17,7 +17,7 @@ const serverEnvSchema = z.object({
   GROQ_MODERATION_MODEL: z.string().optional(),
   GROQ_BASE_URL: z.url().optional(),
   RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default("Lowkie <hello@lowkie.app>"),
+  EMAIL_FROM: z.string().default("Lowkie <hello@lowkie.link>"),
   CRON_SECRET: z.string().optional(),
 });
 

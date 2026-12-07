@@ -36,7 +36,7 @@ export default function PrivacyPage() {
       <h2>Children</h2>
       <p>Lowkie is for people aged 13 and over. If you believe a child under 13 is using Lowkie, please report the profile.</p>
       <h2>Contact</h2>
-      <p>privacy@lowkie.app</p>
+      <p>privacy@lowkie.link</p>
     </Prose>
   );
 }
