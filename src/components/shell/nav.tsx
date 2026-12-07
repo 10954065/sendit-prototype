@@ -3,6 +3,7 @@
 import { Bell, Compass, House, MessageCircleHeart, Settings, Shield, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CreatorCredit } from "@/components/brand/creator-credit";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { useCounts } from "./realtime";
@@ -99,7 +100,10 @@ export function SideNav({ isStaff }: { isStaff: boolean }) {
           })}
         </ul>
       </nav>
-      <p className="mt-auto px-4 text-xs text-muted">Say it lowkie. Answer it loud.</p>
+      <div className="mt-auto space-y-1">
+        <p className="px-4 text-center text-xs text-muted">Say it lowkie. Answer it loud.</p>
+        <CreatorCredit className="px-0 text-xs" />
+      </div>
     </aside>
     </div>
   );

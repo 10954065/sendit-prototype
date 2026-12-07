@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CreatorCredit } from "@/components/brand/creator-credit";
 import { Logo } from "@/components/brand/logo";
 import { buttonClass } from "@/components/ui/button";
 
@@ -42,6 +43,9 @@ export function PublicFooter() {
           <Link href="/terms" className="inline-flex min-h-11 items-center hover:underline">Terms</Link>
           <Link href="/help" className="inline-flex min-h-11 items-center hover:underline">Help & safety</Link>
         </nav>
+      </div>
+      <div className="border-t-2 border-ink/10 px-safe py-3">
+        <CreatorCredit />
       </div>
     </footer>
   );

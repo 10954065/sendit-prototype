@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CreatorCredit } from "@/components/brand/creator-credit";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { ChevronRight, KeyRound, ShieldCheck } from "lucide-react";
@@ -47,6 +48,7 @@ export default async function SettingsPage() {
         </nav>
       </Section>
       <SignOutButton />
+      <CreatorCredit className="pt-2" />
     </div>
   );
 }
