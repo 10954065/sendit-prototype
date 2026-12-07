@@ -118,6 +118,118 @@ export async function linkPreviewImage(c: ShareCardContent, cta: string, host: s
   );
 }
 
+const LINK_CACHE = { "Cache-Control": "public, max-age=300, s-maxage=600, stale-while-revalidate=86400" };
+const LIME = "#C8F560";
+
+/**
+ * Profile photos are stored as WebP, which the image renderer can't draw. Convert a small
+ * copy to PNG for the preview. Any problem just means the initial-letter fallback is shown.
+ */
+export async function avatarDataUri(bytes: Uint8Array | null | undefined): Promise<string | null> {
+  if (!bytes || bytes.byteLength === 0) return null;
+  try {
+    const { default: sharp } = await import("sharp");
+    const png = await sharp(bytes).resize(220, 220, { fit: "cover" }).png().toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+export interface ProfilePreview {
+  displayName: string;
+  username: string;
+  /** The question on their link, e.g. "Send me an anonymous message". */
+  prompt: string;
+  avatar: string | null;
+}
+
+/**
+ * The card people see when someone shares their Lowkie send link: their photo and name,
+ * their question on a big card, and a fake "type something" box, so it reads as
+ * "tap here and you can answer, anonymously". Everything important sits in the middle,
+ * because WhatsApp sometimes shows only a centre square crop.
+ */
+export async function profilePreviewImage(p: ProfilePreview, host: string): Promise<ImageResponse> {
+  const prompt = clip(p.prompt, 90);
+  const name = clip(p.displayName, 28);
+  const initial = (p.displayName.trim()[0] ?? p.username[0] ?? "L").toUpperCase();
+  return new ImageResponse(
+    (
+      <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: themeBackground("gradient"), fontFamily: DISPLAY, overflow: "hidden" }}>
+        <div style={{ position: "absolute", display: "flex", right: -150, top: -170, width: 460, height: 460, borderRadius: 999, background: "rgba(255,246,234,0.16)" }} />
+        <div style={{ position: "absolute", display: "flex", left: -130, bottom: -190, width: 420, height: 420, borderRadius: 999, background: "rgba(255,246,234,0.14)" }} />
+        <div style={{ position: "absolute", left: 44, top: 38, display: "flex", alignItems: "center", gap: 12 }}>
+          <LowkieMark size={46} />
+          <div style={{ display: "flex", fontSize: 34, fontWeight: 800, color: CREAM }}>lowkie</div>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", width: 760, background: CREAM, color: INK, borderRadius: 44, border: `4px solid ${INK}`, padding: "30px 40px 32px", boxShadow: `0 12px 0 ${INK}`, transform: "rotate(-1.5deg)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+            {p.avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element -- rendered by the OG image renderer, not the browser
+              <img src={p.avatar} width={84} height={84} alt="" style={{ borderRadius: 999, border: `4px solid ${INK}` }} />
+            ) : (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 84, height: 84, borderRadius: 999, border: `4px solid ${INK}`, background: LIME, fontSize: 42, fontWeight: 800 }}>{initial}</div>
+            )}
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <div style={{ display: "flex", fontSize: 36, fontWeight: 800, lineHeight: 1.1 }}>{name}</div>
+              <div style={{ display: "flex", fontSize: 24, fontWeight: 600, opacity: 0.6 }}>{`@${p.username}`}</div>
+            </div>
+          </div>
+          <div style={{ display: "flex", fontSize: fitSize(prompt, [[34, 58], [60, 48], [90, 40]], 36), fontWeight: 800, lineHeight: 1.12, marginTop: 22 }}>{prompt}</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 24, background: "#FFFFFF", border: `3px solid rgba(22,18,31,0.15)`, borderRadius: 999, padding: "10px 10px 10px 28px" }}>
+            <div style={{ display: "flex", fontSize: 26, fontWeight: 600, opacity: 0.45 }}>Type something lowkie… 🤫</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 56, height: 56, borderRadius: 999, background: ORANGE, border: `3px solid ${INK}`, fontSize: 30, fontWeight: 800 }}>↑</div>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 34 }}>
+          <div style={{ display: "flex", background: INK, color: CREAM, borderRadius: 999, padding: "13px 28px", fontSize: 27, fontWeight: 800 }}>Send anonymously 👀</div>
+          <div style={{ display: "flex", fontSize: 25, fontWeight: 600, color: CREAM }}>{`${host}/send/${p.username}`}</div>
+        </div>
+      </div>
+    ),
+    { width: 1200, height: 630, fonts: await fontsOrDefault(), headers: LINK_CACHE },
+  );
+}
+
+/** A sample message card for the home preview (fixed copy, nothing from real users). */
+function SampleCard({ kicker, text, tilt, fill, style }: { kicker: string; text: string; tilt: number; fill: string; style: Record<string, string | number> }) {
+  return (
+    <div style={{ position: "absolute", display: "flex", flexDirection: "column", width: 270, background: fill, color: INK, borderRadius: 30, border: `4px solid ${INK}`, padding: "20px 24px", boxShadow: `0 8px 0 ${INK}`, transform: `rotate(${tilt}deg)`, ...style }}>
+      <div style={{ display: "flex", fontSize: 17, fontWeight: 800, letterSpacing: 2 }}>{kicker}</div>
+      <div style={{ display: "flex", fontSize: 27, fontWeight: 800, lineHeight: 1.15, marginTop: 8 }}>{text}</div>
+    </div>
+  );
+}
+
+/** Preview for lowkie.link itself and any page without its own image. */
+export async function sitePreviewImage(host: string): Promise<ImageResponse> {
+  return new ImageResponse(
+    (
+      <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: INK, fontFamily: DISPLAY, overflow: "hidden" }}>
+        <div style={{ position: "absolute", display: "flex", right: -230, top: -250, width: 520, height: 520, borderRadius: 999, background: ORANGE }} />
+        <div style={{ position: "absolute", display: "flex", left: -150, bottom: -220, width: 460, height: 460, borderRadius: 999, background: LIME }} />
+        <SampleCard kicker="NEW MESSAGE 👀" text="ngl your laugh is contagious" tilt={-8} fill={CREAM} style={{ left: 28, top: 26 }} />
+        <SampleCard kicker="ANSWERED ✅" text="okay who sent this 😭" tilt={7} fill={LIME} style={{ right: 34, bottom: 34 }} />
+
+        <div style={{ display: "flex", alignItems: "center", gap: 22, marginTop: 20 }}>
+          <LowkieMark size={124} />
+          <div style={{ display: "flex", fontSize: 150, fontWeight: 800, color: CREAM, letterSpacing: -5, lineHeight: 1 }}>lowkie</div>
+        </div>
+        <div style={{ display: "flex", fontSize: 50, fontWeight: 800, color: CREAM, marginTop: 22 }}>Say it lowkie. Answer it loud.</div>
+        <div style={{ display: "flex", fontSize: 28, fontWeight: 600, color: CREAM, opacity: 0.72, marginTop: 10 }}>Anonymous messages from your people, turned into stories.</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 30 }}>
+          <div style={{ display: "flex", background: ORANGE, color: INK, border: `3px solid ${CREAM}`, borderRadius: 999, padding: "12px 28px", fontSize: 27, fontWeight: 800 }}>Get your link</div>
+          <div style={{ display: "flex", fontSize: 27, fontWeight: 600, color: CREAM }}>{host}</div>
+        </div>
+      </div>
+    ),
+    { width: 1200, height: 630, fonts: await fontsOrDefault(), headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" } },
+  );
+}
+
 const HEART = "M12 21s-7.5-4.6-10-9.3C.4 8.6 2.1 4.5 6 4.5c2.3 0 3.7 1.3 4.5 2.6h3C14.3 5.8 15.7 4.5 18 4.5c3.9 0 5.6 4.1 4 7.2C19.5 16.4 12 21 12 21z";
 
 /** A light take on each theme's story decoration, at fixed spots so the sticker is stable. */

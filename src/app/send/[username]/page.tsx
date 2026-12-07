@@ -32,14 +32,16 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     const image = { url: `/api/og/prompt/${post.code}`, width: 1200, height: 630 };
     return { title: post.text, description, robots: { index: false }, openGraph: { siteName: APP_NAME, type: "website", title: post.text, description, images: [image] }, twitter: { card: "summary_large_image", title: post.text, description, images: [image.url] } };
   }
-  const title = `Send @${p.username} an anonymous message`;
+  const title = `Send @${p.username} an anonymous message 👀`;
+  const description = `“${p.prompt}” · ${p.displayName} will never know it was you.`;
+  const image = { url: `/u/${p.username}/opengraph-image`, width: 1200, height: 630, alt: `${p.displayName} on Lowkie: ${p.prompt}` };
   return {
     alternates: { canonical: `/send/${p.username}` },
     robots: { index: false, follow: true },
     title,
-    description: `${p.prompt} · ${p.displayName} is on Lowkie. They'll never know it was you.`,
-    openGraph: { siteName: APP_NAME, type: "website", title, description: p.prompt, images: [{ url: `/u/${p.username}/opengraph-image`, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title, description: p.prompt },
+    description,
+    openGraph: { siteName: APP_NAME, type: "website", title, description, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image.url] },
   };
 }
 

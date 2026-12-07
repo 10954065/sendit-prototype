@@ -152,6 +152,19 @@ test("22. share a profile; public answer page renders with OG metadata", async (
   await expect(anon.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
   const og = await anon.request.get(`${anon.url()}/opengraph-image`);
   expect(og.headers()["content-type"]).toContain("image/png");
+
+  // Link previews for the send link and the site itself are full-size, branded PNGs.
+  await anon.goto(`/send/${aliceUsername}`);
+  const sendImage = await anon.locator('meta[property="og:image"]').getAttribute("content");
+  expect(sendImage).toContain(`/u/${aliceUsername}/opengraph-image`);
+  await expect(anon.locator('meta[name="twitter:image"]')).toHaveAttribute("content", /opengraph-image/);
+  for (const url of [sendImage!, "/api/og/site"]) {
+    const res = await anon.request.get(url);
+    expect(res.headers()["content-type"]).toContain("image/png");
+    expect(pngSize(await res.body())).toEqual({ width: 1200, height: 630 });
+  }
+  await anon.goto("/");
+  await expect(anon.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/api\/og\/site$/);
 });
 
 test("23 to 24. on-device idea generator (no AI) and AI reply suggestions", async () => {

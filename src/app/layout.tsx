@@ -45,9 +45,9 @@ export const metadata: Metadata = {
     siteName: APP_NAME,
     title: `${APP_NAME} · ${APP_TAGLINE}`,
     description: APP_DESCRIPTION,
-    images: [{ url: "/og-default.png", width: 1200, height: 630, alt: APP_NAME }],
+    images: [{ url: "/api/og/site", width: 1200, height: 630, alt: `${APP_NAME}: ${APP_TAGLINE}` }],
   },
-  twitter: { card: "summary_large_image", title: `${APP_NAME} · ${APP_TAGLINE}`, description: APP_DESCRIPTION, images: ["/og-default.png"] },
+  twitter: { card: "summary_large_image", title: `${APP_NAME} · ${APP_TAGLINE}`, description: APP_DESCRIPTION, images: ["/api/og/site"] },
   other: { "apple-mobile-web-app-capable": "yes" },
 };
 
