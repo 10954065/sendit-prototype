@@ -62,7 +62,7 @@ Better Auth with email and password, configured in `src/server/auth/auth.ts`:
 2. Resolve the recipient. It must be active, onboarded and accepting messages, and senders can't message themselves.
 3. Verify the **compose token**, an HMAC-signed timestamp embedded in the send page. This defeats bots that POST directly or submit instantly.
 4. Resolve consent: guests are always anonymous; Reveal-Eligible needs explicit confirmation.
-5. Enforce rate limits (burst per IP, hourly per IP, per recipient and IP, per user), then check blocks, idempotency (a scoped nonce) and duplicate content.
+5. Enforce rate limits in one round trip (`enforceAll`): burst, hourly and per-recipient limits per phone (the `lowkie_did` cookie) or, without one, per IP; a high per-IP backstop for everyone; and per user. Then check blocks, idempotency (a scoped nonce) and duplicate content.
 6. Screen the text with heuristics, which can blur it.
 7. Run one **transaction** that inserts the message, the private sender row, the consent row (registered senders only), the referral event and the notification.
 8. Call `after()`, which runs AI moderation after the response has been sent. A *high* verdict holds the message and files an automatic report for **human** review. Automated checks never penalise accounts.
@@ -93,7 +93,9 @@ Better Auth with email and password, configured in `src/server/auth/auth.ts`:
 
 ## Rate limiting
 
-`src/server/services/rate-limit.ts` keeps fixed-window counters in Postgres, using an atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING`. That holds across all serverless instances without Redis. `RATE_LIMIT_MULTIPLIER` scales every limit (used in E2E). The retention cron removes expired buckets.
+`src/server/services/rate-limit.ts` keeps fixed-window counters in Postgres, using an atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING`. That holds across all serverless instances without Redis. `enforceAll` counts several limits in one multi-row upsert. `RATE_LIMIT_MULTIPLIER` scales every limit (used in E2E). The retention cron removes expired buckets.
+
+Sending is limited **per phone**, not per network address, because many people share one address in Ghana (school Wi-Fi, carrier NAT). The proxy gives anyone opening a send link (`/send`, `/p`, `/s`, `/u`, `/r`) a random, httpOnly `lowkie_did` cookie (22 chars, no personal data; hashed before use). With it: 4/min, 20/h and 8/h to one person, per phone. Without it (bots, cookie blockers): the same numbers per IP. Everyone also counts toward a per-IP backstop of 60/min, 600/h and 40/h to one person, which stops a flood that keeps minting new cookies.
 
 ## PWA
 

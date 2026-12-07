@@ -98,6 +98,25 @@ test.describe("security", () => {
     await ctx.close();
   });
 
+  test("send links give the phone an anonymous, httpOnly rate-limit ID (and keep it)", async ({ browser }) => {
+    const ownerCtx = await browser.newContext({ baseURL: BASE });
+    const owner = await createAccount(ownerCtx.request, "devid");
+    const ctx = await browser.newContext({ baseURL: BASE });
+    const page = await ctx.newPage();
+    await page.goto(`/send/${owner.username}`);
+    const first = (await ctx.cookies()).find((c) => c.name === "lowkie_did");
+    expect(first?.value).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(first?.httpOnly).toBe(true);
+    expect(first?.sameSite).toBe("Lax");
+    await page.reload();
+    expect((await ctx.cookies()).find((c) => c.name === "lowkie_did")?.value).toBe(first?.value);
+    // App pages don't hand one out.
+    const other = await browser.newContext({ baseURL: BASE });
+    await (await other.newPage()).goto("/login");
+    expect((await other.cookies()).some((c) => c.name === "lowkie_did")).toBe(false);
+    await Promise.all([ownerCtx.close(), ctx.close(), other.close()]);
+  });
+
   test("cron endpoint requires the secret", async ({ request }) => {
     expect((await request.get("/api/cron/cleanup")).status()).toBe(401);
     expect((await request.get("/api/cron/cleanup", { headers: { Authorization: "Bearer wrong" } })).status()).toBe(401);

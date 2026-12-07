@@ -1,5 +1,15 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
+import { DEVICE_COOKIE, DEVICE_COOKIE_MAX_AGE, validDeviceId } from "@/lib/device";
+
+/** Pages that lead to sending a message: give the phone its anonymous rate-limit ID there. */
+const SEND_PAGES = ["/send/", "/p/", "/s/", "/u/", "/r/"];
+
+function newDeviceId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  // base64url: 16 bytes → 22 characters, no padding.
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
 
 const PROTECTED = ["/home", "/inbox", "/notifications", "/settings", "/onboarding", "/admin", "/me", "/posts"];
 
@@ -48,6 +58,15 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+  if (SEND_PAGES.some((p) => pathname.startsWith(p)) && !validDeviceId(request.cookies.get(DEVICE_COOKIE)?.value)) {
+    response.cookies.set(DEVICE_COOKIE, newDeviceId(), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: DEVICE_COOKIE_MAX_AGE,
+    });
+  }
   return response;
 }
 

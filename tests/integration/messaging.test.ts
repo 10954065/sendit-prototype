@@ -58,6 +58,33 @@ describe("guest messaging", () => {
     await expect(send(rcpt, { ip: "9.9.9.9" })).rejects.toMatchObject({ status: 429, code: "rate_limited" });
   });
 
+  it("lets many phones on one shared network send, while each phone keeps its own limit", async () => {
+    const rcpt = await createUser();
+    const ip = "41.66.1.1"; // e.g. a school's Wi-Fi or a carrier NAT
+    const phone = (i: number) => `phone${String(i).padStart(17, "0")}`; // 22-char IDs
+    // Twelve different phones behind one address: far past the old 4-per-minute address limit.
+    for (let i = 0; i < 12; i++) await send(rcpt, { ip, deviceId: phone(i) });
+    // One phone is still held to 4 a minute.
+    const busy = phone(99);
+    for (let i = 0; i < 4; i++) await send(rcpt, { ip: "41.66.2.2", deviceId: busy });
+    await expect(send(rcpt, { ip: "41.66.2.3", deviceId: busy })).rejects.toMatchObject({ status: 429 });
+    // Without a device ID (cookies blocked, scripts) the strict per-address limit still applies.
+    for (let i = 0; i < 4; i++) await send(rcpt, { ip: "41.66.3.3" });
+    await expect(send(rcpt, { ip: "41.66.3.3" })).rejects.toMatchObject({ status: 429 });
+  });
+
+  it("still stops a flood from one address that rotates device IDs", async () => {
+    const rcpt = await createUser();
+    const ip = "41.66.9.9";
+    let blocked = 0;
+    for (let i = 0; i < 45; i++) {
+      // Fresh "phone" every time, all to the same person: the per-recipient address backstop (40/h) kicks in.
+      const r = await sendRaw(rcpt, { ip, deviceId: `rot${String(i).padStart(19, "0")}` }).catch((e: { status?: number }) => e);
+      if ((r as { status?: number }).status === 429) blocked++;
+    }
+    expect(blocked).toBe(5);
+  });
+
   it("respects paused links, the guest switch and maintenance mode", async () => {
     const rcpt = await createUser();
     await getDb().execute(sql`UPDATE profiles SET accepting_messages = false WHERE user_id = ${rcpt.id}`);

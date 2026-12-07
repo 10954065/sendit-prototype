@@ -5,8 +5,8 @@ import { screenText, shouldBlur } from "@/lib/moderation/heuristics";
 import { getDb } from "@/server/db";
 import { answers, blocks, messageConsentRecords, messagePrivateSenders, messages, referralEvents } from "@/server/db/schema";
 import { ApiError } from "@/server/errors";
-import { hashIp, sha256, verifyComposeToken } from "@/server/crypto";
-import { enforce, RULES, scaled } from "./rate-limit";
+import { hashIp, hmac, sha256, verifyComposeToken } from "@/server/crypto";
+import { enforceAll, RULES, scaled } from "./rate-limit";
 import { notify } from "./notifications";
 import { findActiveProfileByUsername, sanitizeSource } from "./profiles";
 import { resolvePromptForRecipient } from "./prompts";
@@ -29,6 +29,8 @@ export interface SendMessageArgs {
   /** Code of the post this message replies to. */
   promptCode?: string;
   ip: string;
+  /** The sender's anonymous per-phone ID (device cookie), if any. See lib/device.ts. */
+  deviceId?: string | null;
   /** Null for guests. */
   senderUserId: string | null;
   senderSuspended?: boolean;
@@ -95,10 +97,28 @@ export async function sendMessage(args: SendMessageArgs): Promise<SendMessageRes
   const ipHash = hashIp(args.ip);
   const db = getDb();
 
-  await enforce(scaled(RULES.sendPerIpBurst), ipHash);
-  await enforce(scaled(RULES.sendPerIp), ipHash);
-  await enforce(scaled(RULES.sendPerRecipientIp), `${recipient.userId}:${ipHash}`, "You've sent this person a lot of messages. Try again later.");
-  if (args.senderUserId) await enforce(scaled(RULES.sendPerUser), args.senderUserId);
+  // Strict limits per phone when we have its ID, otherwise per network address; plus a high
+  // per-address backstop for everyone. All counted in one database round trip.
+  const tooMany = "You've sent this person a lot of messages. Try again later.";
+  const deviceHash = args.deviceId ? hmac(args.deviceId, "device") : null;
+  const sender = deviceHash
+    ? [
+        { rule: scaled(RULES.sendPerDeviceBurst), subject: deviceHash },
+        { rule: scaled(RULES.sendPerDevice), subject: deviceHash },
+        { rule: scaled(RULES.sendPerRecipientDevice), subject: `${recipient.userId}:${deviceHash}`, message: tooMany },
+      ]
+    : [
+        { rule: scaled(RULES.sendPerIpBurst), subject: ipHash },
+        { rule: scaled(RULES.sendPerIp), subject: ipHash },
+        { rule: scaled(RULES.sendPerRecipientIp), subject: `${recipient.userId}:${ipHash}`, message: tooMany },
+      ];
+  await enforceAll([
+    ...sender,
+    { rule: scaled(RULES.sendPerSharedIpBurst), subject: ipHash },
+    { rule: scaled(RULES.sendPerSharedIp), subject: ipHash },
+    { rule: scaled(RULES.sendPerRecipientSharedIp), subject: `${recipient.userId}:${ipHash}`, message: tooMany },
+    ...(args.senderUserId ? [{ rule: scaled(RULES.sendPerUser), subject: args.senderUserId }] : []),
+  ]);
 
   const blocked = await db.query.blocks.findFirst({
     where: and(

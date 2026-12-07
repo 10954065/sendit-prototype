@@ -21,7 +21,7 @@ Lowkie's two main risks:
 | Headers | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, HSTS (production), `COOP`. API responses get `default-src 'none'` and `no-store`. |
 | Input validation | zod on every input. Control and bidirectional-text characters are stripped. Length caps are enforced in both the schema and the database. |
 | SQL injection | Drizzle's parameterised queries and `sql` templates only; LIKE wildcards are escaped. |
-| Bots and spam | Signed compose token (rejects direct POSTs and instant submits), honeypot field, per-IP, per-recipient and per-user rate limits, scoped idempotency nonce, duplicate-content guard. |
+| Bots and spam | Signed compose token (rejects direct POSTs and instant submits), honeypot field, per-phone limits (anonymous `lowkie_did` cookie) with strict per-IP limits when it's missing and a high per-IP backstop always, per-recipient and per-user rate limits, scoped idempotency nonce, duplicate-content guard. |
 | Blocking | By account for registered senders. By IP hash for guests, which expires after 30 days because carrier CGNAT and campus Wi-Fi share IPs. |
 | Uploads | Size cap with Content-Length required, magic-byte sniffing, decoding with a pixel limit, **re-encoding to WebP with sharp** (strips EXIF/GPS and polyglot payloads), served with `nosniff`. |
 | Redirects | `safeNext()` parses with the URL standard and keeps redirects on the same origin, blocking `//`, backslash and control-character tricks. Short links only redirect to internal paths built from database values. |
