@@ -13,7 +13,7 @@ Copy `.env.example` to `.env.local` (Next.js) **and** `.env` (drizzle-kit and sc
 | `GROQ_MODERATION_MODEL` | optional | server | Default `openai/gpt-oss-20b` |
 | `GROQ_BASE_URL` | optional | server | Default `https://api.groq.com/openai/v1` (tests point this at a mock) |
 | `RESEND_API_KEY` | optional | server | Enables verification and password-reset emails. When set, **email verification is required** to sign in. |
-| `EMAIL_FROM` | with Resend | server | e.g. `Lowkie <hello@lowkie.link>` (the domain must be verified in Resend) |
+| `EMAIL_FROM` | with Resend | server | e.g. `Lowkie <no-reply@lowkie.link>` (the domain must be verified in Resend). Lowkie has no inbox: emails carry no reply-to and the app shows no contact address. |
 | `CRON_SECRET` | ✅ prod | server | Vercel Cron sends `Authorization: Bearer $CRON_SECRET` to `/api/cron/cleanup` |
 | `DATABASE_POOL_MAX` | optional | server | pg pool size per instance (default 5) |
 | `RATE_LIMIT_MULTIPLIER` | optional | server | Scales every rate limit (tests use 50). Leave it unset in production. |

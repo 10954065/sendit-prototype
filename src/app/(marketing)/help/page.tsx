@@ -25,7 +25,7 @@ export default function HelpPage() {
       ))}
       <h2>Need urgent help?</h2>
       <p>If you or someone else is in immediate danger, contact local emergency services. In Ghana call <strong>112</strong> (or Police <strong>191</strong>). For mental-health support in Ghana you can reach the Mental Health Authority helplines; elsewhere, find services at <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a>.</p>
-      <p>Read our <Link href="/guidelines">Community Guidelines</Link> and <Link href="/privacy">Privacy Policy</Link>. Contact: support@lowkie.link</p>
+      <p>Read our <Link href="/guidelines">Community Guidelines</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>
     </Prose>
   );
 }

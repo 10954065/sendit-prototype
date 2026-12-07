@@ -1,13 +1,14 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
 import { APP_NAME } from "@/lib/constants";
 import { getDb } from "@/server/db";
 import { account, profiles, rateLimit, session, user, verification } from "@/server/db/schema";
-import { sendEmail } from "@/server/email";
+import { sendEmail, type EmailMessage } from "@/server/email";
+import { passwordChangedTemplate, resetPasswordTemplate, verifyEmailTemplate, welcomeTemplate } from "@/server/email-templates";
 import { appUrl, isEmailConfigured, serverEnv } from "@/server/env";
 import { getSettings } from "@/server/services/settings";
 import { log } from "@/server/log";
@@ -15,6 +16,15 @@ import { log } from "@/server/log";
 function authRateMultiplier(): number {
   const m = Number(process.env.RATE_LIMIT_MULTIPLIER ?? 1);
   return Number.isFinite(m) && m > 0 ? m : 1;
+}
+
+/** Courtesy emails (welcome, security notices) must never break the action that triggered them. */
+async function sendNotice(kind: string, to: string, template: Omit<EmailMessage, "to">): Promise<void> {
+  try {
+    await sendEmail({ to, ...template });
+  } catch (e) {
+    log.error("email.notice_failed", e, { kind });
+  }
 }
 
 function createAuth() {
@@ -41,14 +51,10 @@ function createAuth() {
       requireEmailVerification: isEmailConfigured(),
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user: u, url }) => {
-        await sendEmail({
-          to: u.email,
-          subject: `Reset your ${APP_NAME} password`,
-          heading: "Reset your password",
-          body: "Tap the button below to choose a new password. This link expires in 1 hour.",
-          actionLabel: "Choose a new password",
-          actionUrl: url,
-        });
+        await sendEmail({ to: u.email, ...resetPasswordTemplate(url) });
+      },
+      onPasswordReset: async ({ user: u }) => {
+        await sendNotice("password_reset", u.email, passwordChangedTemplate());
       },
     },
     emailVerification: {
@@ -56,14 +62,10 @@ function createAuth() {
       autoSignInAfterVerification: true,
       expiresIn: 60 * 60 * 24,
       sendVerificationEmail: async ({ user: u, url }) => {
-        await sendEmail({
-          to: u.email,
-          subject: `Verify your email for ${APP_NAME}`,
-          heading: "Confirm your email",
-          body: "One tap and you're in. Confirming your email keeps your account recoverable.",
-          actionLabel: "Verify email",
-          actionUrl: url,
-        });
+        await sendEmail({ to: u.email, ...verifyEmailTemplate(url) });
+      },
+      afterEmailVerification: async (u) => {
+        await sendNotice("welcome", u.email, welcomeTemplate());
       },
     },
     session: {
@@ -114,6 +116,14 @@ function createAuth() {
           },
         },
       },
+    },
+    hooks: {
+      // Changing the password from Settings (not the forgot-password flow): send a security notice.
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/change-password") return;
+        const email = ctx.context.session?.user.email;
+        if (email && !(ctx.context.returned instanceof Error)) await sendNotice("password_change", email, passwordChangedTemplate());
+      }),
     },
     plugins: [nextCookies()],
   });

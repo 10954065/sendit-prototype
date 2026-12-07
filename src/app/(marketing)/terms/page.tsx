@@ -24,8 +24,6 @@ export default function TermsPage() {
       <p>To the extent permitted by law, Lowkie isn&apos;t liable for content sent by other users or for indirect losses. Nothing in these terms limits rights you have under applicable consumer protection law.</p>
       <h2>Governing law</h2>
       <p>These terms are governed by the laws of the Republic of Ghana, without prejudice to mandatory protections of the country where you live.</p>
-      <h2>Contact</h2>
-      <p>legal@lowkie.link</p>
     </Prose>
   );
 }

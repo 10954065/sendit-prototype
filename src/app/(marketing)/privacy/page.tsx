@@ -35,8 +35,8 @@ export default function PrivacyPage() {
       <p>You can access and download your data (Settings → Account → Download my data), correct your profile, pause your link, and permanently delete your account at any time. You may also contact the Data Protection Commission of Ghana or your local supervisory authority.</p>
       <h2>Children</h2>
       <p>Lowkie is for people aged 13 and over. If you believe a child under 13 is using Lowkie, please report the profile.</p>
-      <h2>Contact</h2>
-      <p>privacy@lowkie.link</p>
+      <h2>Questions about your data</h2>
+      <p>Everything you can do with your data is in the app: download it or delete your account in Settings → Account, and use the Report button on any message, reply or profile.</p>
     </Prose>
   );
 }
