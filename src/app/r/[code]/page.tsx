@@ -24,11 +24,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
   const r = await getPublicReply(code);
   if (!r) return { title: "Not shared anymore", robots: { index: false } };
-  const title = `“${quote(r.body, 70)}”`;
-  const description = r.prompt
-    ? `An anonymous reply to @${r.username}: “${quote(r.prompt, 60)}”. Answer it too on ${APP_NAME}.`
-    : `An anonymous message @${r.username} got on ${APP_NAME}. Send them one too.`;
-  const image = { url: `/api/og/reply/${r.code}`, width: 1200, height: 630, alt: "An anonymous reply on Lowkie" };
+  const title = r.answer ? `@${r.username}: “${quote(r.answer, 70)}”` : `“${quote(r.body, 70)}”`;
+  const description = r.answer
+    ? `Answering an anonymous reply: “${quote(r.body, 70)}”${r.prompt ? ` on “${quote(r.prompt, 40)}”` : ""}. Reply too on ${APP_NAME}.`
+    : r.prompt
+      ? `An anonymous reply to @${r.username}: “${quote(r.prompt, 60)}”. Answer it too on ${APP_NAME}.`
+      : `An anonymous message @${r.username} got on ${APP_NAME}. Send them one too.`;
+  const image = { url: `/api/og/reply/${r.code}`, width: 1200, height: 630, alt: r.answer ? "A conversation on Lowkie" : "An anonymous reply on Lowkie" };
   return {
     title,
     description,
@@ -56,18 +58,33 @@ export default async function SharedReplyPage({ params, searchParams }: Props) {
             <Avatar src={reply.avatarUrl} name={reply.displayName} size={44} />
             <div className="min-w-0 flex-1">
               <Link href={`/u/${reply.username}`} className="block truncate font-bold hover:underline">{reply.displayName}</Link>
-              <p className="truncate text-sm text-muted">@{reply.username} got this anonymously</p>
+              <p className="truncate text-sm text-muted">@{reply.username} {reply.answer ? "answered an anonymous reply" : "got this anonymously"}</p>
             </div>
             <LogoMark size={30} />
           </header>
           {reply.prompt ? (
-            <p className="mt-4 rounded-2xl bg-surface-2 px-4 py-3 text-sm font-semibold text-muted">
-              <span className="mb-0.5 block text-[11px] font-extrabold uppercase tracking-[0.14em] text-coral-strong">@{reply.username} asked</span>
-              {reply.prompt}
+            <p className="mt-4 rounded-2xl bg-spotlight px-4 py-3 text-cream" data-testid="shared-reply-post">
+              <span className="mb-0.5 block text-[11px] font-extrabold uppercase tracking-[0.14em] text-lime">@{reply.username}&apos;s post</span>
+              <span className="block font-display text-xl font-extrabold leading-snug">{reply.prompt}</span>
             </p>
           ) : null}
-          <p className="mt-4 whitespace-pre-wrap break-words font-display text-2xl font-extrabold leading-snug" data-testid="shared-reply-body">{reply.body}</p>
-          <p className="mt-3 text-xs font-bold uppercase tracking-[0.14em] text-muted">Anonymous {reply.prompt ? "reply" : "message"} · {APP_NAME}</p>
+          {reply.answer ? (
+            <>
+              <div className="mt-4 mr-8 rounded-[1.5rem] rounded-bl-md border-2 border-ink bg-surface-2 px-4 py-3">
+                <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-muted">Anonymous {reply.prompt ? "reply" : "message"} 👀</p>
+                <p className="whitespace-pre-wrap break-words font-display text-xl font-extrabold leading-snug" data-testid="shared-reply-body">{reply.body}</p>
+              </div>
+              <div className="ml-8 mt-3 rounded-[1.5rem] rounded-br-md border-2 border-ink bg-coral px-4 py-3 text-[#16121F]" data-testid="shared-reply-answer-body">
+                <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.14em]">@{reply.username} replied</p>
+                <p className="whitespace-pre-wrap break-words font-display text-2xl font-extrabold leading-snug">{reply.answer}</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-4 whitespace-pre-wrap break-words font-display text-2xl font-extrabold leading-snug" data-testid="shared-reply-body">{reply.body}</p>
+              <p className="mt-3 text-xs font-bold uppercase tracking-[0.14em] text-muted">Anonymous {reply.prompt ? "reply" : "message"} · {APP_NAME}</p>
+            </>
+          )}
         </article>
 
         {isOwner ? (
@@ -75,7 +92,7 @@ export default async function SharedReplyPage({ params, searchParams }: Props) {
         ) : (
           <div className="mt-5 space-y-3">
             <Link href={answerHref} className={buttonClass("primary", "lg", "w-full whitespace-normal text-center")} data-testid="shared-reply-answer">
-              {reply.promptCode ? "Answer it too, anonymously 👀" : `Send @${reply.username} an anonymous message 👀`}
+              {reply.promptCode ? (reply.answer ? "Reply to the post, anonymously 👀" : "Answer it too, anonymously 👀") : `Send @${reply.username} an anonymous message 👀`}
             </Link>
             <Link href={`/register?ref=${reply.username}`} className={buttonClass("soft", "md", "w-full")}>Get your own Lowkie link</Link>
             <div className="flex justify-center"><ReportButton targetType="message" targetId={reply.messageId} label="Report this" /></div>

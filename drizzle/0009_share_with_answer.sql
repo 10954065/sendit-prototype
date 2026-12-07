@@ -1,0 +1,1 @@
+ALTER TABLE "messages" ADD COLUMN "share_with_answer" boolean DEFAULT false NOT NULL;

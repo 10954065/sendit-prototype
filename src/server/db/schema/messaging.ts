@@ -99,6 +99,11 @@ export const messages = pgTable(
     shareCode: varchar("share_code", { length: 12 }).unique(),
     sharedAt: timestamp("shared_at", { withTimezone: true }),
     /**
+     * True when the recipient shared the whole conversation (post → this reply → their answer),
+     * so the public link shows their answer too. Answers stay off the public link otherwise.
+     */
+    shareWithAnswer: boolean("share_with_answer").notNull().default(false),
+    /**
      * When the message disappears (48h after it arrives). Null = kept: replying to a
      * message keeps it, because deleting it would also delete the reply.
      */

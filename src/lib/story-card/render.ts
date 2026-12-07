@@ -17,6 +17,8 @@ import {
 import { getStoryTheme, type Background, type StoryTheme } from "./themes";
 
 export interface StoryCardInput {
+  /** The post the question replied to: drawn as "↪ post" above the card (the whole conversation). */
+  context?: string | null;
   question: string;
   answer: string;
   themeId: string;
@@ -331,13 +333,41 @@ export async function renderStoryCard(input: StoryCardInput, canvas?: HTMLCanvas
     return ctx.measureText(text).width;
   };
   const layout = computeCardLayout(
-    { question: input.question, answer: input.answer, showCta: input.showCta, answerWeight: theme.answer.weight },
+    { context: input.context, question: input.question, answer: input.answer, showCta: input.showCta, answerWeight: theme.answer.weight },
     measure,
   );
 
   paintBackground(ctx, theme.background);
   paintDecorations(ctx, theme, hashString(input.themeId + input.question.length));
   paintBrand(ctx, theme, layout.brand.y);
+
+  // "MY POST" card above the reply, when this answers a reply to a post: dark with a light
+  // edge so it stands out on every style.
+  if (layout.context) {
+    const pc = layout.context.card;
+    ctx.save();
+    ctx.shadowColor = "rgba(22,18,31,0.3)";
+    ctx.shadowBlur = 36;
+    ctx.shadowOffsetY = 12;
+    ctx.fillStyle = "#16121F";
+    roundRect(ctx, pc.x, pc.y, pc.width, pc.height, 40);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,246,234,0.55)";
+    ctx.lineWidth = 4;
+    roundRect(ctx, pc.x, pc.y, pc.width, pc.height, 40);
+    ctx.stroke();
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#C8F560";
+    ctx.font = `800 28px ${fonts.body}`;
+    ctx.fillText("MY POST", pc.x + pc.padding, pc.labelY);
+    ctx.fillStyle = "#FFF6EA";
+    ctx.font = `800 ${layout.context.text.fontSize}px ${fonts.display}`;
+    paintLines(ctx, layout.context.text.lines, pc.x + pc.padding, pc.textY, layout.context.text.lineHeightPx, "left");
+    ctx.restore();
+  }
 
   // Question card
   const qc = layout.questionCard;
@@ -356,13 +386,23 @@ export async function renderStoryCard(input: StoryCardInput, canvas?: HTMLCanvas
   ctx.font = `800 30px ${fonts.body}`;
   ctx.textBaseline = "top";
   ctx.textAlign = "left";
-  ctx.fillText("ANONYMOUS MESSAGE", qc.x + qc.padding, qc.labelY);
+  ctx.fillText(input.context ? "ANONYMOUS REPLY" : "ANONYMOUS MESSAGE", qc.x + qc.padding, qc.labelY);
 
   ctx.fillStyle = theme.card.text;
-  ctx.font = `600 ${layout.question.fontSize}px ${fonts.body}`;
+  ctx.font = input.context ? `800 ${layout.question.fontSize}px ${fonts.display}` : `600 ${layout.question.fontSize}px ${fonts.body}`;
   paintLines(ctx, layout.question.lines, qc.x + qc.padding, qc.textY, layout.question.lineHeightPx, "left");
 
   // Answer
+  if (layout.answerLabelY !== null) {
+    ctx.save();
+    ctx.fillStyle = theme.answer.text;
+    ctx.globalAlpha = 0.9;
+    ctx.font = `800 30px ${fonts.body}`;
+    ctx.textBaseline = "top";
+    ctx.textAlign = "center";
+    ctx.fillText("MY REPLY", CARD_WIDTH / 2, layout.answerLabelY);
+    ctx.restore();
+  }
   ctx.fillStyle = theme.answer.text;
   const answerFont = theme.answer.weight >= 800 ? fonts.display : fonts.body;
   ctx.font = `${theme.answer.weight} ${layout.answer.fontSize}px ${answerFont}`;

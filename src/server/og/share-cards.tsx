@@ -230,6 +230,87 @@ export async function sitePreviewImage(host: string): Promise<ImageResponse> {
   );
 }
 
+export interface ConversationContent {
+  /** The owner's post the reply came in on, if any. */
+  post: string | null;
+  /** The anonymous reply. */
+  reply: string;
+  /** The owner's answer. */
+  answer: string;
+  username: string;
+  themeId?: string;
+}
+
+/**
+ * The whole conversation as a little chat, every part at full strength: the post in a dark
+ * pill, the anonymous reply in a cream bubble, the answer in a bold coral bubble. `scale`
+ * sizes it for the 1200×630 link preview (1) or the 1080 square Snapchat sticker (bigger).
+ */
+function ConversationChat({ c, scale, width }: { c: ConversationContent; scale: number; width: number }) {
+  const px = (n: number) => Math.round(n * scale);
+  const post = c.post ? clip(c.post, 70) : null;
+  const reply = clip(c.reply, 140);
+  const answer = clip(c.answer, 160);
+  const bubble = { display: "flex", flexDirection: "column" as const, border: `${px(4)}px solid ${INK}`, padding: `${px(16)}px ${px(24)}px ${px(18)}px`, boxShadow: `0 ${px(6)}px 0 ${INK}` };
+  const label = { display: "flex", fontSize: px(17), fontWeight: 800, letterSpacing: px(2) };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", width }}>
+      {post ? (
+        <div style={{ display: "flex", alignSelf: "center", alignItems: "center", gap: px(12), background: INK, color: CREAM, borderRadius: 999, border: `${px(3)}px solid ${CREAM}`, padding: `${px(10)}px ${px(26)}px`, maxWidth: width }}>
+          <div style={{ display: "flex", fontSize: px(17), fontWeight: 800, letterSpacing: px(2), color: LIME }}>{`@${c.username.toUpperCase()}'S POST`}</div>
+          <div style={{ display: "flex", fontSize: px(fitSize(post, [[24, 32], [45, 28]], 24)), fontWeight: 800 }}>{post}</div>
+        </div>
+      ) : null}
+      <div style={{ ...bubble, alignSelf: "flex-start", maxWidth: Math.round(width * 0.8), marginTop: px(post ? 18 : 0), background: CREAM, color: INK, borderRadius: `${px(30)}px ${px(30)}px ${px(30)}px ${px(8)}px` }}>
+        <div style={{ ...label, color: ORANGE }}>ANONYMOUS REPLY 👀</div>
+        <div style={{ display: "flex", fontSize: px(fitSize(reply, [[30, 38], [70, 32], [110, 28]], 25)), fontWeight: 800, lineHeight: 1.18, marginTop: px(6) }}>{reply}</div>
+      </div>
+      <div style={{ ...bubble, alignSelf: "flex-end", maxWidth: Math.round(width * 0.86), marginTop: px(16), background: ORANGE, color: INK, borderRadius: `${px(30)}px ${px(30)}px ${px(8)}px ${px(30)}px` }}>
+        <div style={{ ...label }}>{`@${c.username.toUpperCase()} REPLIED`}</div>
+        <div style={{ display: "flex", fontSize: px(fitSize(answer, [[30, 46], [70, 38], [120, 32]], 28)), fontWeight: 800, lineHeight: 1.15, marginTop: px(6) }}>{answer}</div>
+      </div>
+    </div>
+  );
+}
+
+/** 1200×630 link preview of a shared conversation. */
+export async function conversationPreviewImage(c: ConversationContent, cta: string, host: string): Promise<ImageResponse> {
+  return new ImageResponse(
+    (
+      <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: themeBackground(c.themeId ?? "gradient"), fontFamily: DISPLAY, overflow: "hidden" }}>
+        <ConversationChat c={c} scale={1.25} width={1040} />
+        <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 22 }}>
+          <div style={{ display: "flex", background: INK, color: CREAM, borderRadius: 999, padding: "12px 26px", fontSize: 25, fontWeight: 800 }}>{cta}</div>
+          <LowkieMark size={36} />
+          <div style={{ display: "flex", fontSize: 24, fontWeight: 700, color: CREAM }}>{`${host}`}</div>
+        </div>
+      </div>
+    ),
+    { width: 1200, height: 630, fonts: await fontsOrDefault(), headers: LINK_CACHE },
+  );
+}
+
+/** Snapchat sticker of a shared conversation, in the chosen style. */
+export async function conversationStickerImage(c: ConversationContent): Promise<ImageResponse> {
+  const theme = getStoryTheme(safeThemeId(c.themeId));
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: DISPLAY }}>
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "center", width: 1040, height: 1040, borderRadius: 84, overflow: "hidden", background: themeBackground(theme.id), padding: "52px 56px 48px", boxShadow: "0 14px 36px rgba(22,18,31,0.35)" }}>
+          <Decorations kind={theme.decoration} colors={theme.decorationColors} />
+          <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 16 }}>
+            <LowkieMark size={60} />
+            <div style={{ display: "flex", fontSize: 44, fontWeight: 800, color: theme.brand.text }}>lowkie</div>
+          </div>
+          <ConversationChat c={c} scale={1.45} width={928} />
+          <div style={{ display: "flex", fontSize: 32, fontWeight: 600, color: theme.brand.text, opacity: 0.92 }}>{`@${c.username}`}</div>
+        </div>
+      </div>
+    ),
+    { width: STICKER_SIZE, height: STICKER_SIZE, fonts: await fontsOrDefault(), headers: LINK_CACHE },
+  );
+}
+
 const HEART = "M12 21s-7.5-4.6-10-9.3C.4 8.6 2.1 4.5 6 4.5c2.3 0 3.7 1.3 4.5 2.6h3C14.3 5.8 15.7 4.5 18 4.5c3.9 0 5.6 4.1 4 7.2C19.5 16.4 12 21 12 21z";
 
 /** A light take on each theme's story decoration, at fixed spots so the sticker is stable. */

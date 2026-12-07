@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/server/db";
-import { messages } from "@/server/db/schema";
+import { answers, messages } from "@/server/db/schema";
+import { saveAnswer } from "@/server/services/answers";
 import { createReport } from "@/server/services/moderation";
 import { createPrompt, setPromptActive } from "@/server/services/prompts";
 import { getPublicReply, shareReply, unshareReply } from "@/server/services/reply-shares";
@@ -27,6 +28,31 @@ describe("public reply links (/r/[code])", () => {
     // A closed post still shows the question, but no longer invites answers to it.
     await setPromptActive(owner.id, post.id, false);
     expect((await getPublicReply(first.code))?.promptCode).toBeNull();
+  });
+
+  it("shares the whole conversation (post → reply → your answer) only when asked to", async () => {
+    const owner = await createUser();
+    const post = await createPrompt(owner.id, { text: "tell me something", theme: "gradient" });
+    const { messageId } = await send(owner, { body: "dubai i twisted my leg", promptCode: post.code });
+    const answer = { theme: "gradient", showCta: true, aiAssisted: false, visibility: "private" as const, body: "oops that's bad, have you been to the doctor?" };
+    const saved = await saveAnswer(owner.id, { ...answer, messageId });
+
+    // Sharing just the reply never reveals the answer, even though one exists.
+    const { code } = await shareReply(owner.id, messageId);
+    expect((await getPublicReply(code))?.answer).toBeNull();
+
+    // Sharing the conversation keeps the same link and adds the answer.
+    const again = await shareReply(owner.id, messageId, { withAnswer: true });
+    expect(again.code).toBe(code);
+    expect(await getPublicReply(code)).toMatchObject({ prompt: "tell me something", body: "dubai i twisted my leg", answer: answer.body });
+
+    // A removed answer disappears; turning the link off forgets the choice.
+    await getDb().update(answers).set({ status: "removed" }).where(eq(answers.id, saved.id));
+    expect((await getPublicReply(code))?.answer).toBeNull();
+    await getDb().update(answers).set({ status: "visible" }).where(eq(answers.id, saved.id));
+    await unshareReply(owner.id, messageId);
+    const fresh = await shareReply(owner.id, messageId);
+    expect((await getPublicReply(fresh.code))?.answer).toBeNull();
   });
 
   it("only the recipient can share or unshare, and turning it off kills the link", async () => {

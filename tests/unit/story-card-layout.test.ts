@@ -60,6 +60,33 @@ describe("computeCardLayout", () => {
       if (l.cta) expect(l.cta.y + l.cta.height).toBeLessThanOrEqual(SAFE_BOTTOM);
     }
   });
+  it.each([
+    ["tell me something", "dubai i twisted my leg", "oops that's bad, have you been to the doctor?"],
+    ["p ".repeat(200), "q ".repeat(400), "a ".repeat(500)],
+  ])("fits the whole conversation (post → reply → answer) in the safe area (%#)", (context, question, answer) => {
+    for (const showCta of [true, false]) {
+      const l = computeCardLayout({ context, question, answer, showCta, answerWeight: 800 }, measure);
+      expect(l.context).not.toBeNull();
+      const post = l.context!.card;
+      expect(post.y).toBeGreaterThanOrEqual(SAFE_TOP);
+      expect(post.x).toBe(SIDE_MARGIN);
+      expect(l.context!.text.lines.length).toBeLessThanOrEqual(3);
+      expect(l.context!.text.fontSize).toBeGreaterThanOrEqual(36); // readable at story size
+      expect(post.y + post.height).toBeLessThan(l.questionCard.y);
+      expect(l.question.fontSize).toBeGreaterThanOrEqual(36);
+      expect(l.answerLabelY).toBeGreaterThan(l.questionCard.y + l.questionCard.height);
+      expect(l.answer.y).toBeGreaterThan(l.answerLabelY!);
+      // The answer is the point of the story: it never gets squeezed below readable size.
+      expect(l.answer.fontSize).toBeGreaterThanOrEqual(38);
+      expect(l.answer.lines.length).toBeGreaterThanOrEqual(Math.min(3, wrapText(answer, CARD_WIDTH - SIDE_MARGIN * 2, 38, 800, measure).length));
+      const limit = l.cta ? l.cta.y : SAFE_BOTTOM;
+      expect(l.answer.y + l.answer.height).toBeLessThanOrEqual(limit);
+      if (l.cta) expect(l.cta.y + l.cta.height).toBeLessThanOrEqual(SAFE_BOTTOM);
+    }
+  });
+  it("adds no post line for ordinary messages", () => {
+    expect(computeCardLayout({ question: "hi", answer: "hey", showCta: true, answerWeight: 800 }, measure).context).toBeNull();
+  });
 });
 
 describe("themes", () => {

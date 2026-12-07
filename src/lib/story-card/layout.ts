@@ -129,6 +129,10 @@ export interface Rect {
 
 export interface CardLayout {
   brand: { y: number };
+  /** "MY POST" card above the reply card, when answering a reply to a post (the whole conversation). */
+  context: { card: Rect & { padding: number; labelY: number; textY: number }; text: FittedText } | null;
+  /** Where the "MY REPLY" label sits above the answer, in a conversation. */
+  answerLabelY: number | null;
   questionCard: Rect & { padding: number; labelY: number; textY: number };
   question: FittedText;
   answer: FittedText & { y: number };
@@ -138,6 +142,8 @@ export interface CardLayout {
 }
 
 export interface CardContent {
+  /** The post the question replied to, if any. */
+  context?: string | null;
   question: string;
   answer: string;
   showCta: boolean;
@@ -146,31 +152,54 @@ export interface CardContent {
 
 export function computeCardLayout(content: CardContent, measure: Measure): CardLayout {
   const contentWidth = CARD_WIDTH - SIDE_MARGIN * 2;
-  const padding = 56;
-  const labelBlock = 64;
   const regionTop = SAFE_TOP + 150; // below the brand header
   const regionBottom = content.showCta ? CONTENT_BOTTOM - LINK_CHIP_SPACE : CONTENT_BOTTOM - 70;
   const regionHeight = regionBottom - regionTop;
-  const gap = 72;
+  // A conversation (post → their reply → your answer) labels all three and sets the reply bold.
+  // The post and the reply get capped budgets so the answer, the point of the story, always
+  // keeps most of the room, however long the other two are.
+  const convo = Boolean(content.context);
+  const padding = convo ? 44 : 56;
+  const labelBlock = convo ? 56 : 64;
+  const gap = convo ? 44 : 72;
+  const postPadding = 34;
+  const postLabel = 46;
+  const postGap = 26;
+  const answerLabel = convo ? 52 : 0;
+
+  const post = content.context
+    ? fitText(content.context, { maxWidth: contentWidth - postPadding * 2, maxHeight: 150, maxSize: 54, minSize: 36, lineHeight: 1.18, weight: 800, maxLines: 3 }, measure)
+    : null;
+  const contextBlock = post ? postPadding * 2 + postLabel + post.height + postGap : 0;
 
   const question = fitText(
     content.question,
-    { maxWidth: contentWidth - padding * 2, maxHeight: Math.round(regionHeight * 0.42), maxSize: 60, minSize: 34, lineHeight: 1.3, weight: 600, maxLines: 9 },
+    convo
+      ? { maxWidth: contentWidth - padding * 2, maxHeight: Math.min(220, Math.round(regionHeight * 0.24)), maxSize: 64, minSize: 36, lineHeight: 1.2, weight: 800, maxLines: 6 }
+      : { maxWidth: contentWidth - padding * 2, maxHeight: Math.round(regionHeight * 0.42), maxSize: 60, minSize: 34, lineHeight: 1.3, weight: 600, maxLines: 9 },
     measure,
   );
   const cardHeight = padding * 2 + labelBlock + question.height;
 
   const answer = fitText(
     content.answer,
-    { maxWidth: contentWidth, maxHeight: regionHeight - cardHeight - gap, maxSize: 88, minSize: 38, lineHeight: 1.18, weight: content.answerWeight },
+    { maxWidth: contentWidth, maxHeight: regionHeight - contextBlock - cardHeight - gap - answerLabel, maxSize: convo ? 96 : 88, minSize: 38, lineHeight: 1.18, weight: content.answerWeight },
     measure,
   );
 
-  const blockHeight = cardHeight + gap + answer.height;
-  const startY = regionTop + Math.max(0, Math.round((regionHeight - blockHeight) / 2));
+  const blockHeight = contextBlock + cardHeight + gap + answerLabel + answer.height;
+  const blockTop = regionTop + Math.max(0, Math.round((regionHeight - blockHeight) / 2));
+  const startY = blockTop + contextBlock;
 
   return {
     brand: { y: SAFE_TOP },
+    context: post
+      ? {
+          card: { x: SIDE_MARGIN, y: blockTop, width: contentWidth, height: contextBlock - postGap, padding: postPadding, labelY: blockTop + postPadding, textY: blockTop + postPadding + postLabel },
+          text: post,
+        }
+      : null,
+    answerLabelY: convo ? startY + cardHeight + gap : null,
     questionCard: {
       x: SIDE_MARGIN,
       y: startY,
@@ -181,8 +210,8 @@ export function computeCardLayout(content: CardContent, measure: Measure): CardL
       textY: startY + padding + labelBlock,
     },
     question,
-    answer: { ...answer, y: startY + cardHeight + gap },
-    cta: content.showCta ? linkChipRow(startY + cardHeight + gap + answer.height + LINK_CHIP_GAP) : null,
+    answer: { ...answer, y: startY + cardHeight + gap + answerLabel },
+    cta: content.showCta ? linkChipRow(startY + cardHeight + gap + answerLabel + answer.height + LINK_CHIP_GAP) : null,
     watermarkY: WATERMARK_Y,
   };
 }

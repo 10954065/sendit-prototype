@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, Lock, Sparkles, Wand2 } from "lucide-react";
+import { Globe, Link2, Lock, MessageSquareQuote, Sparkles, Wand2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -16,15 +16,32 @@ import { ShareSheet } from "./share-sheet";
 import { ThemePicker } from "./theme-picker";
 import { StoryCanvas } from "./story-canvas";
 
+function clipText(s: string, n: number): string {
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+}
+
 interface AnswerStudioProps {
   messageId: string;
   question: string;
   username: string;
   existing: { id: string; body: string; theme: string; showCta: boolean; visibility: "private" | "public"; aiAssisted: boolean } | null;
   canPublish: boolean;
+  /**
+   * The post this message replied to. When set, the story shows the whole conversation
+   * (post → their reply → your answer) and sharing works like reply sharing: with the
+   * conversation link or without any link. These answers stay off your profile.
+   */
+  post?: string | null;
+  /** This message's public link code, if it's already shared (/r/[code]). */
+  sharedCode?: string | null;
+  /** e.g. https://lowkie.link, for building the conversation link. */
+  appOrigin?: string;
 }
 
-export function AnswerStudio({ messageId, question, username, existing, canPublish }: AnswerStudioProps) {
+type ShareMode = "link" | "reply";
+
+export function AnswerStudio({ messageId, question, username, existing, canPublish, post = null, sharedCode = null, appOrigin = "" }: AnswerStudioProps) {
+  const conversation = Boolean(post);
   const router = useRouter();
   const toast = useToast();
   const [body, setBody] = useState(existing?.body ?? "");
@@ -40,6 +57,22 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
   const [shareOpen, setShareOpen] = useState(false);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [answerId, setAnswerId] = useState<string | null>(existing?.id ?? null);
+  const [mode, setMode] = useState<ShareMode>("link");
+  const [publicCode, setPublicCode] = useState<string | null>(sharedCode);
+  // Conversations follow the share mode and never go on the profile.
+  const cta = conversation ? mode === "link" : showCta;
+  const audience = conversation ? "private" : visibility;
+
+  /** The conversation link (/r/[code]) with your answer on it. Same link every time. */
+  async function conversationLink(): Promise<string | null> {
+    const res = await api<{ code: string }>(`/api/inbox/${messageId}/share`, { method: "POST", json: { withAnswer: true } });
+    if (!res.ok || !res.data) {
+      toast.show(res.error?.message ?? "Couldn't make a link for this conversation. Try again.", { tone: "error" });
+      return null;
+    }
+    setPublicCode(res.data.code);
+    return res.data.code;
+  }
 
   async function suggest() {
     setAiLoading(true);
@@ -60,18 +93,25 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
     const text = body.trim();
     if (!text) return toast.show("Write your answer first", { tone: "error" });
     setSaving(true);
-    const res = await api<{ id: string }>("/api/answers", { method: "POST", json: { messageId, body: text, theme, showCta, visibility, aiAssisted } });
+    const res = await api<{ id: string }>("/api/answers", { method: "POST", json: { messageId, body: text, theme, showCta: cta, visibility: audience, aiAssisted } });
     if (!res.ok || !res.data) {
       setSaving(false);
       return toast.show(res.error?.message ?? "Couldn't save your answer", { tone: "error" });
     }
     setAnswerId(res.data.id);
     try {
-      // Loaded on demand so the message page opens without the drawing code.
-      const { canvasToBlob, renderStoryCard } = await import("@/lib/story-card/render");
-      const canvas = await renderStoryCard({ question, answer: text, themeId: theme, showCta });
-      setBlob(await canvasToBlob(canvas));
-      setShareOpen(true);
+      // The link (a server call) and the image don't depend on each other: make both at once.
+      const linkReady = conversation && mode === "link" ? conversationLink() : Promise.resolve("none");
+      const image = (async () => {
+        // Loaded on demand so the message page opens without the drawing code.
+        const { canvasToBlob, renderStoryCard } = await import("@/lib/story-card/render");
+        return canvasToBlob(await renderStoryCard({ context: post, question, answer: text, themeId: theme, showCta: cta }));
+      })();
+      const [code, out] = await Promise.all([linkReady, image]);
+      if (code) {
+        setBlob(out);
+        setShareOpen(true);
+      }
     } catch (e) {
       toast.show(e instanceof Error ? e.message : "Couldn't create the image", { tone: "error" });
     } finally {
@@ -83,6 +123,7 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
   return (
     <section aria-labelledby="studio-heading" className="space-y-5" id="answer">
       <h2 id="studio-heading" className="font-display text-2xl font-extrabold">Your answer</h2>
+      {conversation ? <p className="-mt-3 text-sm text-muted">Answer it here, then share the whole conversation: your post, their reply and your answer.</p> : null}
       <div>
         <label htmlFor="answer-body" className="sr-only">Your answer</label>
         <textarea
@@ -131,8 +172,35 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
         <ThemePicker value={theme} onChange={setTheme} />
       </div>
 
-      <StoryCanvas input={{ question, answer: body.trim() || "Your answer goes here…", themeId: theme, showCta }} />
+      <StoryCanvas input={{ context: post, question, answer: body.trim() || "Your answer goes here…", themeId: theme, showCta: cta }} />
 
+      {conversation ? (
+        <div>
+          <div className="grid grid-cols-2 gap-1 rounded-full border-2 border-line p-1" role="radiogroup" aria-label="What to share">
+            {([
+              { value: "link", label: "Attach link", icon: Link2 },
+              { value: "reply", label: "Reply only", icon: MessageSquareQuote },
+            ] as const).map(({ value, label, icon: Icon }) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={mode === value}
+                onClick={() => setMode(value)}
+                data-testid={`answer-mode-${value}`}
+                className={cn("inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-sm font-bold", mode === value ? "bg-ink text-bg" : "")}
+              >
+                <Icon className="size-4" aria-hidden="true" /> {label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 px-1 text-xs text-muted">
+            {mode === "link"
+              ? "Anyone who taps the link sees your post, their reply and your answer, and can reply to your post too. It won't show on your profile."
+              : "Just the card, no link anywhere. Only people who see your story will see it."}
+          </p>
+        </div>
+      ) : (
       <div className="rounded-[1.5rem] border-2 border-line bg-surface px-4 py-2">
         <Switch checked={showCta} onChange={setShowCta} label="Add my link pill" description="A small “Lowkie” link pill under your answer, ready for your link sticker" />
         <div className="border-t-2 border-line py-3">
@@ -147,12 +215,32 @@ export function AnswerStudio({ messageId, question, username, existing, canPubli
           </div>
         </div>
       </div>
+      )}
 
       <Button size="lg" block onClick={saveAndCreate} loading={saving} data-testid="create-story">
-        {answerId ? "Update & share story" : "Save & create story"}
+        {conversation ? (answerId ? "Update & share conversation" : "Answer & share conversation") : answerId ? "Update & share story" : "Save & create story"}
       </Button>
 
-      {answerId ? (
+      {answerId && conversation ? (
+        <ShareSheet
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          blob={blob}
+          filename={`lowkie-conversation-${answerId.slice(0, 8)}.png`}
+          target="answer"
+          answerId={answerId}
+          title="Share this conversation"
+          description={mode === "link" ? "Your post, their reply and your answer, with the link attached." : "Just the image, no link. Pick where to post it."}
+          link={mode === "link" && publicCode ? `${appOrigin}/r/${publicCode}` : null}
+          stickerLink={mode === "link" && publicCode ? `${appOrigin}/r/${publicCode}` : null}
+          snapLink={mode === "link" && publicCode ? `${appOrigin}/r/${publicCode}?t=${theme}` : null}
+          preview={mode === "link" && publicCode
+            ? { image: `/api/og/reply/${publicCode}`, title: `@${username}: “${clipText(body.trim(), 70)}”`, description: `Answering: “${clipText(question, 80)}”`, url: `${appOrigin}/r/${publicCode}` }
+            : null}
+          caption={mode === "link" ? "Someone replied to my post anonymously 👀 See what I said and reply too:" : `“${question}” → ${body.trim()}`}
+          copyLabel={mode === "link" ? "Copy conversation link" : "Copy my answer"}
+        />
+      ) : answerId ? (
         <ShareSheet
           open={shareOpen}
           onClose={() => setShareOpen(false)}
